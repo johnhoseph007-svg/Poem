@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Request a Poem — JJ_THE ONE ✨</title>
+<meta name="description" content="Request a poem on any topic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' fill='%23c9a227' font-family='Georgia'>✦</text></svg>">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+<a class="brand" href="index.html">JJ_THE ONE <span class="spark">✨</span></a>
+<button class="burger">☰</button>
+<div class="nav-links">
+<a href="index.html">Home</a><a href="catalog.html">Poems</a><a href="about.html">The Poet</a>
+<a href="commissions.html">Commissions</a><a href="premium.html">Premium</a><a href="request.html">Request a Poem</a>
+<a href="#" id="nav-auth">Sign in</a>
+</div></div></nav>
+
+<section class="page-head container">
+<p class="eyebrow">Your Voice Shapes The Ink</p>
+<h1 class="h-serif">Request a <em>Poem</em></h1>
+<p>Tell us what you want written — the topic, the occasion, the mood. The best requests become published poems.</p>
+</section>
+<section class="container" style="max-width:680px;padding-bottom:90px">
+<div class="form-card">
+<form id="req-form">
+<div class="form-row">
+<div><label>Your name *</label><input id="r-name" required maxlength="100"></div>
+<div><label>Your email *</label><input id="r-email" type="email" required maxlength="120"></div>
+</div>
+<label>Poem topic *</label><input id="r-topic" required maxlength="200" placeholder="e.g. A poem about a mother's sacrifice">
+<div class="form-row">
+<div><label>Occasion</label><input id="r-occasion" maxlength="120" placeholder="Graduation, anniversary…"></div>
+<div><label>Mood</label><input id="r-mood" maxlength="60" placeholder="Hopeful, bittersweet…"></div>
+</div>
+<label>Dedication</label><input id="r-dedication" maxlength="200" placeholder="For someone special?">
+<label>Anything else?</label><textarea id="r-message" rows="3" maxlength="2000"></textarea>
+<div class="mt"><button class="btn btn-gold" type="submit">Send request</button></div>
+</form>
+</div>
+</section>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  qs("#req-form").onsubmit = async (e) => { e.preventDefault();
+    try { await api("/api/requests", { method: "POST", body: { name: qs("#r-name").value, email: qs("#r-email").value, topic: qs("#r-topic").value, occasion: qs("#r-occasion").value, mood: qs("#r-mood").value, dedication: qs("#r-dedication").value, message: qs("#r-message").value } });
+      toast("Request sent ✨ If it moves the pen, it will be written."); e.target.reset(); }
+    catch (err) { toast(err.message); } };
+});
+</script>
+</body></html>

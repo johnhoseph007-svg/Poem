@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poem — JJ_THE ONE ✨</title>
+<meta name="description" content="An immersive poem reading experience with instrumental sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' fill='%23c9a227' font-family='Georgia'>✦</text></svg>">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+<a class="brand" href="index.html">JJ_THE ONE <span class="spark">✨</span></a>
+<button class="burger">☰</button>
+<div class="nav-links">
+<a href="index.html">Home</a><a href="catalog.html">Poems</a><a href="about.html">The Poet</a>
+<a href="commissions.html">Commissions</a><a href="premium.html">Premium</a><a href="request.html">Request a Poem</a>
+<a href="#" id="nav-auth">Sign in</a>
+</div></div></nav>
+
+<div class="progress" id="progress"></div>
+<div class="read-wrap" id="read-area">
+<div class="read-head">
+<div class="badges" id="p-badges" style="justify-content:center"></div>
+<h1 class="h-serif" id="p-title"></h1>
+<p class="mut" id="p-sub"></p>
+<p id="p-translate" class="mt" style="display:none"></p>
+</div>
+<div class="read-tools" id="tools">
+<button class="tool" data-act="theme" data-v="dark">◐ Dark</button>
+<button class="tool" data-act="theme" data-v="light">◑ Light</button>
+<button class="tool" data-act="theme" data-v="sepia">▤ Sepia</button>
+<span style="color:var(--line)">|</span>
+<button class="tool" data-act="font" data-v="serif">Serif</button>
+<button class="tool" data-act="font" data-v="modern">Modern</button>
+<button class="tool" data-act="font" data-v="hand">Ink</button>
+<span style="color:var(--line)">|</span>
+<button class="tool" data-act="size" data-v="up">A+</button>
+<button class="tool" data-act="size" data-v="down">A−</button>
+<span style="color:var(--line)">|</span>
+<button class="tool" data-act="reveal">✦ Reveal</button>
+<button class="tool" data-act="auto">⏩ Flow</button>
+<button class="tool" data-act="top">↑ Top</button>
+</div>
+<div id="lock-box" style="display:none" class="lock-box">
+<p class="eyebrow">✦ Premium Poem</p>
+<h2 class="h-serif" style="font-size:36px;margin:12px 0">This verse is for patrons.</h2>
+<p class="mut">Unlock this exclusive poem and support the craft directly.</p>
+<p class="price-tag" id="lock-price">$5.00</p>
+<div class="btn-row" style="justify-content:center">
+<a class="btn btn-gold" id="lock-pay" href="#" target="_blank" rel="noopener">Pay via secure link</a>
+<button class="btn btn-ghost" id="lock-unlock">I have paid — Unlock</button>
+</div>
+<p class="mut mt" style="font-size:12px">After paying, paste your payment reference to unlock instantly.</p>
+</div>
+<div id="p-audio" style="display:none"></div>
+<p id="audio-note" class="center mut" style="display:none;font-size:12px;letter-spacing:2px;margin-top:8px">♪ INSTRUMENTAL ACCOMPANIMENT — PRESS PLAY AND LET IT CARRY YOU</p>
+<div class="divider-orn">✦ ✦ ✦</div>
+<div class="poem-body" id="p-body"></div>
+<div class="read-foot" id="end-box">
+<p class="eyebrow">~ fin ~</p>
+<h3 class="h-serif" style="font-size:30px;margin-top:8px" id="end-title"></h3>
+<div id="rate-box" style="display:none;margin-top:26px">
+<p class="mut">How did this poem move you?</p>
+<div class="stars big" id="rate-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+<textarea id="rate-review" placeholder="A few words of review (optional)…" rows="2" style="margin-top:12px"></textarea>
+<div class="mt"><button class="btn btn-gold" id="rate-btn">Submit Rating</button></div>
+</div>
+<div class="mt"><button class="btn btn-ghost" id="like-btn" style="display:none">♡</button></div>
+<div class="mt" id="p-share"></div>
+</div>
+<div id="p-comments" style="display:none;margin-top:70px">
+<h3 class="h-serif" style="font-size:30px">Voices on this poem</h3>
+<div id="cm-list" class="mt"></div>
+<form id="cm-form" class="mt"><textarea id="cm-text" required placeholder="Share your thoughts, your interpretation, your improvement ideas…" rows="3"></textarea>
+<div class="mt"><button class="btn btn-ghost" type="submit">Add your voice</button></div></form>
+</div>
+<p class="center mt"><a class="mut" href="catalog.html">← Back to the catalog</a></p>
+</div>
+
+<footer><div class="container">
+<div class="foot-grid">
+<div><span class="brand" style="font-size:18px">JJ_THE ONE <span class="spark">✨</span></span><p class="mut" style="max-width:260px;margin-top:10px">Poetry that speaks every language of the heart. Written in ink, performed in sound.</p></div>
+<div><p class="eyebrow mb">Explore</p><a href="catalog.html">Poem catalog</a><br><a href="premium.html">Premium poems</a><br><a href="request.html">Request a poem</a><br><a href="commissions.html">Commissions</a></div>
+<div><p class="eyebrow mb">Connect</p><a href="about.html">About the poet</a><br><a href="contact.html">Contact</a><br><a href="#" onclick="document.getElementById('news-email')?.scrollIntoView({behavior:'smooth'});return false;">Newsletter</a></div>
+</div>
+<p class="copy-line">© 2026 JJ_THE ONE ✨ — All poems are original works. All rights reserved.</p>
+</div></footer>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/ui.js"></script><script src="js/player.js"></script>
+<script src="js/poem.js"></script>
+</body></html>

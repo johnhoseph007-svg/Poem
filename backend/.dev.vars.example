@@ -1,0 +1,6 @@
+# Local development only. Production uses `wrangler secret put`.
+SESSION_SECRET=dev-secret-change-me-64-chars-random-random-random
+ADMIN_EMAIL=you@example.com
+FILEBASE_KEY=
+FILEBASE_SECRET=
+EMAIL_API_KEY=

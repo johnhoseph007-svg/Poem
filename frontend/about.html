@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Poet — JJ_THE ONE ✨</title>
+<meta name="description" content="The story of JJ_THE ONE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' fill='%23c9a227' font-family='Georgia'>✦</text></svg>">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+<a class="brand" href="index.html">JJ_THE ONE <span class="spark">✨</span></a>
+<button class="burger">☰</button>
+<div class="nav-links">
+<a href="index.html">Home</a><a href="catalog.html">Poems</a><a href="about.html">The Poet</a>
+<a href="commissions.html">Commissions</a><a href="premium.html">Premium</a><a href="request.html">Request a Poem</a>
+<a href="#" id="nav-auth">Sign in</a>
+</div></div></nav>
+
+<section class="page-head container">
+<p class="eyebrow">The Hand Behind The Ink</p>
+<h1 class="h-serif">JJ_THE <em>ONE</em> ✨</h1>
+<p>Poet. Storyteller. Collector of human emotions.</p>
+</section>
+<section class="container" style="max-width:820px;padding-bottom:60px">
+<div class="form-card" style="max-width:none">
+<p class="h-serif" style="font-size:26px;line-height:1.6">Some people write poems. <em class="gold">JJ writes what people feel but cannot say.</em></p>
+<div class="hairline"></div>
+<p class="mut" style="font-size:17px">From intimate verses about love and loss, to anthems of hope and rebellion — every poem on this site is an original work, written in ink and performed with instrumental sound so the feeling lands deeper.</p>
+<p class="mut" style="font-size:17px;margin-top:14px">This house was built for readers everywhere: every language, every mood, every midnight. The catalog grows weekly. The Sunday Verse reaches inboxes across the world.</p>
+<div class="divider-orn">✦ ✦ ✦</div>
+<div class="btn-row" style="justify-content:center"><a class="btn btn-gold" href="catalog.html">Read the poems</a><a class="btn btn-ghost" href="commissions.html">Commission a poem</a></div>
+</div>
+</section>
+<section class="section container" style="padding-top:0">
+<div class="sec-head"><div><p class="eyebrow">Guestbook</p><h2 class="h-serif">Words from readers</h2></div></div>
+<div class="grid" id="testi-grid"></div>
+<div class="form-card mt" style="max-width:640px">
+<p class="h-serif" style="font-size:24px">Sign the guestbook</p>
+<form id="testi-form"><label>Your name</label><input id="t-name" required maxlength="100">
+<label>Your message</label><textarea id="t-msg" required rows="3" maxlength="1000" placeholder="What did the poems do to you?"></textarea>
+<div class="mt"><button class="btn btn-ghost" type="submit">Sign</button></div></form>
+<p class="mut mt" style="font-size:12px">Entries appear after review by the poet.</p>
+</div>
+</section>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const { testimonials } = await api("/api/testimonials").catch(() => ({ testimonials: [] }));
+  qs("#testi-grid").innerHTML = testimonials.length ? testimonials.map((t) => `<div class="testi"><q>${esc(t.message)}</q><p class="gold" style="font-size:13px;letter-spacing:2px;text-transform:uppercase">— ${esc(t.name)}</p></div>`).join("") : `<p class="mut center" style="grid-column:1/-1">The guestbook awaits its first signature.</p>`;
+  qs("#testi-form").onsubmit = async (e) => { e.preventDefault();
+    try { await api("/api/testimonials", { method: "POST", body: { name: qs("#t-name").value, message: qs("#t-msg").value } });
+      toast("Signed ✨ It will appear after review."); e.target.reset(); } catch (err) { toast(err.message); } };
+});
+</script>
+</body></html>

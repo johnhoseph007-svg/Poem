@@ -1,0 +1,26 @@
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const [{ poem }, latest, trending, meta] = await Promise.all([
+      api("/api/poems/featured"), api("/api/poems?sort=newest"), api("/api/poems/trending"), api("/api/poems/meta"),
+    ]);
+    if (poem) {
+      qs("#feat-title").textContent = poem.title;
+      qs("#feat-ex").textContent = poem.excerpt || poem.body.slice(0, 160) + "…";
+      qs("#feat-badges").innerHTML = `<span class="badge solid">Featured</span><span class="badge">${esc(poem.category)}</span>` + (poem.moods || []).map((m) => `<span class="badge">${esc(m)}</span>`).join("");
+      qs("#feat-meta").innerHTML = metaRow(poem);
+      qs("#feat-read").href = "poem.html?slug=" + encodeURIComponent(poem.slug);
+      const holder = qs("#feat-player");
+      if (poem.audio_url && window.attachPlayer) attachPlayer(holder, poem.audio_url, { autoplay: false });
+      else if (holder) holder.style.display = "none";
+    }
+    qs("#latest-grid").innerHTML = latest.poems.slice(0, 6).map(cardHTML).join("");
+    qs("#trend-grid").innerHTML = trending.poems.slice(0, 4).map(cardHTML).join("");
+    qs("#moods").innerHTML = meta.moods.map((m) => `<button class="mood" onclick="location.href='catalog.html?mood=${encodeURIComponent(m)}'">${esc(m)}</button>`).join("") || `<span class="mut">Moods appear once poems are published.</span>`;
+  } catch (e) { console.warn(e); }
+  const f = qs("#news-form");
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api("/api/newsletter", { method: "POST", body: { email: qs("#news-email").value } }); toast("You're on the list ✨ A poem every Sunday."); f.reset(); }
+    catch (err) { toast(err.message); }
+  };
+});

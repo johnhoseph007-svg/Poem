@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — JJ_THE ONE ✨</title>
+<meta name="description" content="Passwordless sign in to JJ_THE ONE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' fill='%23c9a227' font-family='Georgia'>✦</text></svg>">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+<a class="brand" href="index.html">JJ_THE ONE <span class="spark">✨</span></a>
+<button class="burger">☰</button>
+<div class="nav-links">
+<a href="index.html">Home</a><a href="catalog.html">Poems</a><a href="about.html">The Poet</a>
+<a href="commissions.html">Commissions</a><a href="premium.html">Premium</a><a href="request.html">Request a Poem</a>
+<a href="#" id="nav-auth">Sign in</a>
+</div></div></nav>
+
+<div class="auth-wrap">
+<p class="eyebrow">No passwords. Just magic.</p>
+<h1 class="h-serif">Sign in</h1>
+<p class="mut">Enter your email and we'll send you a one-click magic link.</p>
+<form id="auth-form" class="mt"><input id="auth-email" type="email" required placeholder="your@email.com" style="text-align:center">
+<div class="mt"><button class="btn btn-gold" style="width:100%" type="submit">Send Magic Link</button></div></form>
+<div id="auth-result" class="mt"></div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  qs("#auth-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = qs("#auth-email").value;
+    try {
+      const r = await api("/api/auth/request", { method: "POST", body: { email } });
+      if (r.dev) {
+        qs("#auth-result").innerHTML = `<p class="mut">Email is not configured yet (dev mode). Use this code:</p>
+          <div class="dev-code">${r.code}</div>
+          <p class="mt"><a class="btn btn-ghost" href="${r.link}">Click to verify</a></p>`;
+      } else {
+        qs("#auth-result").innerHTML = `<p class="mut">✉️ Magic link sent to <b class="gold">${esc(email)}</b>. Open it in this browser to sign in. (Check spam too.)</p>`;
+      }
+    } catch (err) { toast(err.message); }
+  };
+});
+</script>
+</body></html>

@@ -1,0 +1,15 @@
+{
+  "name": "jj-the-one-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute jj_poetry --file=schema.sql",
+    "backup": "wrangler d1 export jj_poetry --output=backup.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

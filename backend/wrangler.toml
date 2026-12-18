@@ -1,0 +1,16 @@
+name = "jj-the-one-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jj_poetry"
+database_id = "REPLACE_WITH_D1_ID"
+
+[vars]
+ALLOWED_ORIGIN = "*"
+SITE_NAME = "JJ_THE ONE"
+PUBLIC_AUDIO_BASE = "https://jj-the-one-media.s3.filebase.com/"
+
+[triggers]
+crons = ["0 2 * * *"]

@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Signing you in — JJ_THE ONE ✨</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body><div class="auth-wrap"><p class="eyebrow">JJ_THE ONE ✨</p><h1 class="h-serif" id="v-msg">Opening the door…</h1></div>
+<script src="js/config.js"></script><script src="js/api.js"></script>
+<script>
+const code = new URLSearchParams(location.search).get("code");
+if (!code) { document.getElementById("v-msg").textContent = "Missing sign-in code."; }
+else api("/api/auth/verify?code=" + encodeURIComponent(code)).then(() => { location.href = "account.html"; })
+  .catch((e) => { document.getElementById("v-msg").textContent = e.message; });
+</script></body></html>

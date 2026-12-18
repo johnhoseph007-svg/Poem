@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Poems — JJ_THE ONE ✨</title>
+<meta name="description" content="Exclusive premium poems for patrons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' fill='%23c9a227' font-family='Georgia'>✦</text></svg>">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+<a class="brand" href="index.html">JJ_THE ONE <span class="spark">✨</span></a>
+<button class="burger">☰</button>
+<div class="nav-links">
+<a href="index.html">Home</a><a href="catalog.html">Poems</a><a href="about.html">The Poet</a>
+<a href="commissions.html">Commissions</a><a href="premium.html">Premium</a><a href="request.html">Request a Poem</a>
+<a href="#" id="nav-auth">Sign in</a>
+</div></div></nav>
+
+<section class="page-head container">
+<p class="eyebrow">For Patrons</p>
+<h1 class="h-serif">Premium <em>Verses</em></h1>
+<p>Exclusive poems — deeper, rarer, more personal. Unlock one and it's yours forever, in your account.</p>
+</section>
+<section class="container" style="padding-bottom:90px"><div class="grid" id="premium-grid"></div></section>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const { poems } = await api("/api/premium").catch(() => ({ poems: [] }));
+  qs("#premium-grid").innerHTML = poems.length ? poems.map((p) => `
+    <article class="card"><a class="card-cover" href="poem.html?slug=${encodeURIComponent(p.slug)}">
+      ${p.cover_url ? `<img src="${esc(p.cover_url)}" loading="lazy">` : `<span class="glyph">✦</span>`}
+      <span class="card-lock">✦ PREMIUM — $${((p.price_cents || 500) / 100).toFixed(2)}</span></a>
+      <div class="card-body"><h3 class="card-title"><a href="poem.html?slug=${encodeURIComponent(p.slug)}">${esc(p.title)}</a></h3>
+      <p class="card-ex">${esc(p.excerpt || "")}</p>
+      <div class="card-meta"><span>👁 ${p.views}</span>${starHTML(p.rating_avg, p.rating_count)}</div></div></article>`).join("")
+    : `<p class="mut center" style="grid-column:1/-1;font-family:var(--serif);font-size:26px">Premium verses are on the way. The best ink takes time.</p>`;
+});
+</script>
+</body></html>
