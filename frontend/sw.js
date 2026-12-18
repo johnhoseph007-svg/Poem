@@ -1,5 +1,5 @@
 const CACHE = "jj-the-one-shell-v1";
-const SHELL = ["./", "./index.html", "./catalog.html", "./library.html", "./css/style.css", "./js/config.js", "./js/api.js", "./js/ui.js", "./js/library.js", "./manifest.webmanifest", "./icon.svg"];
+const SHELL = ["./", "./index.html", "./catalog.html", "./library.html", "./daily.html", "./poem.html", "./css/style.css", "./js/config.js", "./js/api.js", "./js/ui.js", "./js/library.js", "./js/daily.js", "./js/poem.js", "./js/player.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))); self.clients.claim(); });
 self.addEventListener("fetch", event => {
