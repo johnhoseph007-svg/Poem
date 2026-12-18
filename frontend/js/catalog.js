@@ -3,8 +3,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   META = await api("/api/poems/meta").catch(() => META);
   qs("#f-category").innerHTML = `<option value="">All categories</option>` + META.categories.map((c) => `<option>${esc(c)}</option>`).join("");
   qs("#f-mood").innerHTML = `<option value="">All moods</option>` + META.moods.map((m) => `<option>${esc(m)}</option>`).join("");
-  const languageData = await api("/api/poems").catch(() => ({ poems: [] }));
-  const languages = [...new Set(languageData.poems.map((p) => p.language).filter(Boolean))].sort();
+  const languages = META.languages || [];
   qs("#f-language").innerHTML = `<option value="">All languages</option>` + languages.map((l) => `<option value="${esc(l)}">${esc(l.toUpperCase())}</option>`).join("");
   const p = new URLSearchParams(location.search);
   if (p.get("category")) qs("#f-category").value = p.get("category");
