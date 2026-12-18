@@ -5,7 +5,7 @@ async function init() {
   if (!slug) { location.href = "catalog.html"; return; }
   ME = await api("/api/me").catch(() => null);
   try {
-    const data = await api("/api/poems/" + encodeURIComponent(slug)); POEM = data.poem; render(data);
+    let data; try { data = await api("/api/poems/" + encodeURIComponent(slug)); const cache = JSON.parse(localStorage.getItem("jj-poem-cache") || "{}"); cache[slug] = data; localStorage.setItem("jj-poem-cache", JSON.stringify(cache)); } catch (err) { const cache = JSON.parse(localStorage.getItem("jj-poem-cache") || "{}"); if (!cache[slug]) throw err; data = cache[slug]; toast("Offline reading — showing your last saved copy."); } POEM = data.poem; render(data);
     api("/api/poems/" + POEM.id + "/view", { method: "POST", body: {} }).then(r => { const el = qs("#v-count"); if (el && r.views) el.textContent = "👁 " + r.views; }).catch(() => {});
   } catch (e) { qs("#read-area").innerHTML = `<div class="center" style="padding:120px 24px"><p class="h-serif" style="font-size:34px">The verse you seek is not here.</p><p class="mut mt"><a class="gold" href="catalog.html">← Back to the catalog</a></p></div>`; }
 }
