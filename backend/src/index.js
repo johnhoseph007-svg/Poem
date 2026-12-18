@@ -160,7 +160,8 @@ export default {
         const categories = (await env.DB.prepare("SELECT DISTINCT category FROM poems WHERE status = 'published' ORDER BY category").all()).results.map((r) => r.category);
         const rows = (await env.DB.prepare("SELECT moods FROM poems WHERE status = 'published'").all()).results;
         const moods = [...new Set(rows.flatMap((r) => JSON.parse(r.moods || "[]")))].sort();
-        return json({ categories, moods }, 200, C);
+        const languages = (await env.DB.prepare("SELECT DISTINCT language FROM poems WHERE status = 'published' ORDER BY language").all()).results.map((r) => r.language);
+        return json({ categories, moods, languages }, 200, C);
       }
       const slugMatch = path.match(/^\/api\/poems\/([\w-]+)$/);
       if (slugMatch && req.method === "GET") {
