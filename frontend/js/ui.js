@@ -63,6 +63,7 @@ function shareRow(slug, title) {
     <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${enc('"' + title + '" — ' + SITE_NAME + " " + url)}">WhatsApp</a>
     <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc('"' + title + '" — ' + SITE_NAME)}&url=${enc(url)}">X</a>
     <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}">Facebook</a>
+    <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(url)}&text=${enc(title + " — " + SITE_NAME)}">Telegram</a>
     <button class="btn btn-ghost" onclick="navigator.clipboard.writeText('${url}');toast('Link copied')">Copy link</button>
   </div>`;
 }
