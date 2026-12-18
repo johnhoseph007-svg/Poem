@@ -1,4 +1,4 @@
-let POEM = null, ME = null, REVEAL = true, AUTO = null;
+let POEM = null, ME = null, REVEAL = true, AUTO = false, AUTO_FRAME = 0, AUTO_SPEED = 4;
 document.addEventListener("DOMContentLoaded", init);
 async function init() {
   const slug = new URLSearchParams(location.search).get("slug");
@@ -79,6 +79,13 @@ function setupProgress() {
   });
 }
 function setupTools() {
+  const sizeRange = qs("#font-size-range");
+  if (sizeRange) {
+    sizeRange.value = String(Math.round(parseFloat(getComputedStyle(qs("#p-body")).fontSize)));
+    sizeRange.oninput = () => { qs("#p-body").style.fontSize = sizeRange.value + "px"; };
+  }
+  const speedRange = qs("#auto-speed");
+  if (speedRange) speedRange.oninput = () => { AUTO_SPEED = Number(speedRange.value); };
   qsa("#tools .tool").forEach((b) => b.onclick = () => {
     const act = b.dataset.act;
     if (act === "theme") { setTheme(b.dataset.v); qsa('[data-act="theme"]').forEach((x) => x.classList.toggle("on", x === b)); }
@@ -86,12 +93,14 @@ function setupTools() {
     if (act === "reveal") { REVEAL = !REVEAL; b.classList.toggle("on", REVEAL); setupReveal(); }
     if (act === "auto") {
       AUTO = !AUTO; b.classList.toggle("on", AUTO);
-      if (AUTO) toast("Auto-flow on — the poem will guide you");
-      setupReveal();
+      if (AUTO) { toast("Auto-flow on — adjust the flow speed beside the control"); runAutoFlow(); }
+      else cancelAnimationFrame(AUTO_FRAME);
     }
     if (act === "size") {
       const cur = parseFloat(getComputedStyle(qs("#p-body")).fontSize);
-      qs("#p-body").style.fontSize = Math.min(38, Math.max(16, cur + (b.dataset.v === "up" ? 2 : -2))) + "px";
+      const next = Math.min(38, Math.max(16, cur + (b.dataset.v === "up" ? 2 : -2)));
+      qs("#p-body").style.fontSize = next + "px";
+      if (qs("#font-size-range")) qs("#font-size-range").value = String(next);
     }
     if (act === "top") scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -167,3 +176,13 @@ function renderLock(poem) {
   qs("#lock-pay").href = PAY_LINKS.commission || PAY_LINKS.donate || "#";
 }
 document.addEventListener("DOMContentLoaded", bindCommentForm);
+
+function runAutoFlow() {
+  cancelAnimationFrame(AUTO_FRAME);
+  const step = () => {
+    if (!AUTO) return;
+    window.scrollBy(0, AUTO_SPEED * 0.35);
+    AUTO_FRAME = requestAnimationFrame(step);
+  };
+  AUTO_FRAME = requestAnimationFrame(step);
+}
