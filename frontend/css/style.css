@@ -410,3 +410,13 @@ hr, .divider {
 .grid.editorial-list .card{display:grid;grid-template-columns:minmax(130px,220px) 1fr;min-height:150px}
 .grid.editorial-list .card-cover{height:100%;min-height:150px;aspect-ratio:auto}
 @media(max-width:640px){.catalog-view{width:100%;margin-left:0}.grid.editorial-list .card{grid-template-columns:110px 1fr}.grid.editorial-list .card-body{padding:14px}.player{gap:8px;padding:8px 10px}.player-volume input,.reader-range input{width:54px}}
+/* Zero-cost reader additions */
+.daily-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:28px;padding:clamp(28px,5vw,58px);background:linear-gradient(135deg,rgba(201,169,110,.13),rgba(255,255,255,.015));border:1px solid var(--line);position:relative;overflow:hidden}
+.daily-card h2{font-size:clamp(34px,5vw,56px);margin:10px 0}
+.daily-mark{font-family:var(--serif);font-size:clamp(90px,16vw,190px);line-height:1;color:var(--gold);opacity:.28}
+.p-waveform{height:34px;flex:1;position:relative;cursor:pointer;display:flex;align-items:center;overflow:hidden;min-width:60px}
+.p-wave-bars{display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;height:100%}
+.p-wave-bars i{display:block;width:2px;height:var(--bar);max-height:30px;background:rgba(201,169,110,.48);border-radius:4px}
+.p-wave-progress{position:absolute;inset:0 auto 0 0;width:0;background:rgba(201,169,110,.2);border-right:1px solid var(--gold);pointer-events:none}
+body.theme-contrast{--ink:#000;--ink2:#080808;--ink3:#111;--paper:#fff;--mut:#eee;--mut2:#ddd;--gold:#ffe082;--line:rgba(255,224,130,.65)}
+@media(max-width:640px){.daily-card{grid-template-columns:1fr}.daily-mark{display:none}.player{gap:8px;padding:8px 10px}.p-waveform{min-width:40px}}
