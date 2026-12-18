@@ -41,6 +41,7 @@ function shareRow(slug, title) {
 }
 document.addEventListener("DOMContentLoaded", () => {
   const saved = localStorage.getItem("jj-theme") || "dark"; if (saved !== "dark") document.body.classList.add("theme-" + saved);
+  const manifestLink = document.createElement('link'); manifestLink.rel = 'manifest'; manifestLink.href = 'manifest.webmanifest'; if (!document.querySelector('link[rel=manifest]')) document.head.appendChild(manifestLink);
   const b = qs(".burger"); if (b) b.onclick = () => qs(".nav-links").classList.toggle("open");
   const pg = location.pathname.split("/").pop() || "index.html"; qsa(".nav-links a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === pg));
   const nav = qs(".nav-links"); if (nav && !qs('[href="library.html"]', nav)) nav.insertAdjacentHTML("beforeend", '<a href="library.html">My Library</a>');
