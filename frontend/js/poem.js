@@ -44,6 +44,7 @@ function setupReveal() {
 function setupProgress() { const bar = qs("#progress"); addEventListener("scroll", () => { const h = document.documentElement; bar.style.width = ((h.scrollTop / Math.max(1, h.scrollHeight-h.clientHeight))*100) + "%"; }); }
 function setupTools() {
   const sizeRange = qs("#font-size-range"); if (sizeRange) { sizeRange.value = String(Math.round(parseFloat(getComputedStyle(qs("#p-body")).fontSize))); sizeRange.oninput = () => { qs("#p-body").style.fontSize = sizeRange.value + "px"; }; }
+  const lineRange = qs("#line-height-range"); if (lineRange) lineRange.oninput = () => { qs("#p-body").style.lineHeight = lineRange.value; };
   const speedRange = qs("#auto-speed"); if (speedRange) speedRange.oninput = () => { AUTO_SPEED = Number(speedRange.value); };
   qsa("#tools .tool").forEach(b => b.onclick = () => {
     const act = b.dataset.act;
