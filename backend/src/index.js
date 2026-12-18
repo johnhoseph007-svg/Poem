@@ -123,6 +123,12 @@ export default {
         return json({ user: { ...user, admin }, myRatings, myUnlocks, myCommissions }, 200, C);
       }
 
+      // ===== Public site settings (explicit allow-list; private settings stay private) =====
+      if (path === "/api/site-settings" && req.method === "GET") {
+        const { results } = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN (?, ?, ?)").bind("donate_link", "commission_price", "hero_text").all();
+        return json({ settings: Object.fromEntries(results.map((r) => [r.key, r.value])) }, 200, C);
+      }
+
       // ===== Public: poems =====
       if (path === "/api/poems" && req.method === "GET") {
         const q = url.searchParams;
@@ -131,8 +137,9 @@ export default {
         if (q.get("category")) { wh.push("category = ?"); args.push(q.get("category")); }
         if (q.get("mood")) { wh.push("moods LIKE ?"); args.push('%"' + q.get("mood") + '"%'); }
         if (q.get("language")) { wh.push("language = ?"); args.push(q.get("language")); }
+        if (q.get("has_audio") === "1") wh.push("length(audio_url) > 0");
         if (q.get("premium") === "1") wh.push("premium = 1");
-        const sort = { newest: "published_at DESC", views: "views DESC", rating: "rating_avg DESC", comments: "comments_count DESC" }[q.get("sort")] || "published_at DESC";
+        const sort = { newest: "published_at DESC", views: "views DESC", rating: "rating_avg DESC", comments: "comments_count DESC", loved: "likes_count DESC, rating_avg DESC, rating_count DESC" }[q.get("sort")] || "published_at DESC";
         const page = Math.max(1, parseInt(q.get("page")) || 1);
         const { results } = await env.DB.prepare(`SELECT * FROM poems WHERE ${wh.join(" AND ")} ORDER BY ${sort} LIMIT 24 OFFSET ?`).bind(...args, (page - 1) * 24).all();
         const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ?").bind(user.id).all()).results.map((r) => r.poem_id) : [];
@@ -153,7 +160,8 @@ export default {
         const categories = (await env.DB.prepare("SELECT DISTINCT category FROM poems WHERE status = 'published' ORDER BY category").all()).results.map((r) => r.category);
         const rows = (await env.DB.prepare("SELECT moods FROM poems WHERE status = 'published'").all()).results;
         const moods = [...new Set(rows.flatMap((r) => JSON.parse(r.moods || "[]")))].sort();
-        return json({ categories, moods }, 200, C);
+        const languages = (await env.DB.prepare("SELECT DISTINCT language FROM poems WHERE status = 'published' ORDER BY language").all()).results.map((r) => r.language);
+        return json({ categories, moods, languages }, 200, C);
       }
       const slugMatch = path.match(/^\/api\/poems\/([\w-]+)$/);
       if (slugMatch && req.method === "GET") {
