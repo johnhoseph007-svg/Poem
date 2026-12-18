@@ -4,14 +4,20 @@ window.attachPlayer = function (container, url, opts = {}) {
   container.innerHTML = "";
   const el = document.createElement("div");
   el.className = "player";
-  el.innerHTML = `<button class="p-btn" aria-label="play">▶</button>
-    <div class="p-track"><div class="p-fill"></div></div>
-    <span class="p-time">0:00</span>`;
+  el.innerHTML = `<button class="p-btn" type="button" aria-label="Play instrumental">▶</button>
+    <div class="p-track" role="slider" aria-label="Audio progress" tabindex="0"><div class="p-fill"></div></div>
+    <span class="p-time">0:00</span>
+    <label class="player-volume"><span>VOL</span><input class="p-volume" type="range" min="0" max="1" step="0.05" value="0.72" aria-label="Instrumental volume"></label>
+    <button class="p-loop on" type="button" aria-pressed="true" aria-label="Loop instrumental">↻</button>`;
   container.appendChild(el);
   const audio = new Audio(url);
   audio.preload = "metadata";
   audio.loop = true;
   const btn = el.querySelector(".p-btn"), fill = el.querySelector(".p-fill"), time = el.querySelector(".p-time"), track = el.querySelector(".p-track");
+  const volume = el.querySelector(".p-volume"), loop = el.querySelector(".p-loop");
+  audio.volume = Number(volume.value);
+  volume.oninput = () => { audio.volume = Number(volume.value); };
+  loop.onclick = () => { audio.loop = !audio.loop; loop.classList.toggle("on", audio.loop); loop.setAttribute("aria-pressed", String(audio.loop)); };
   let fading = null;
   const fade = (to, ms = 1800) => {
     clearInterval(fading);
@@ -23,9 +29,10 @@ window.attachPlayer = function (container, url, opts = {}) {
     if (audio.paused) {
       audio.volume = 0;
       await audio.play();
-      fade(0.75);
+      fade(Number(volume.value));
       btn.textContent = "❚❚";
-    } else { fade(0, 700); setTimeout(() => { audio.pause(); btn.textContent = "▶"; }, 700); }
+      btn.setAttribute("aria-label", "Pause instrumental");
+    } else { fade(0, 700); setTimeout(() => { audio.pause(); btn.textContent = "▶"; btn.setAttribute("aria-label", "Play instrumental"); }, 700); }
   };
   track.onclick = (e) => { const r = track.getBoundingClientRect(); audio.currentTime = ((e.clientX - r.left) / r.width) * (audio.duration || 0); };
   audio.ontimeupdate = () => { fill.style.width = ((audio.currentTime / (audio.duration || 1)) * 100) + "%"; time.textContent = fmtTime(audio.currentTime) + " / " + fmtTime(audio.duration); };
