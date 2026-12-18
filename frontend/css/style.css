@@ -396,3 +396,17 @@ hr, .divider {
  .player{gap:8px;padding:8px 10px}
  .player-volume input{width:54px}
 }
+
+/* Reader controls and accessible range inputs */
+.reader-range{display:inline-flex;align-items:center;gap:7px;margin:0 4px;color:var(--mut);font-size:10px;letter-spacing:1px;white-space:nowrap}
+.reader-range input{width:82px;padding:0;accent-color:var(--gold)}
+.player-volume{display:flex;align-items:center;gap:7px;margin:0;color:var(--mut);font-size:10px;letter-spacing:1px;white-space:nowrap}
+.player-volume input{width:78px;padding:0;accent-color:var(--gold)}
+.p-loop{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mut)}
+.p-loop.on{color:var(--gold);border-color:var(--gold)}
+.catalog-view{display:flex;gap:8px;align-items:center;margin-left:auto}
+.catalog-view .tool{border:1px solid var(--line)}
+.grid.editorial-list{grid-template-columns:1fr;gap:14px}
+.grid.editorial-list .card{display:grid;grid-template-columns:minmax(130px,220px) 1fr;min-height:150px}
+.grid.editorial-list .card-cover{height:100%;min-height:150px;aspect-ratio:auto}
+@media(max-width:640px){.catalog-view{width:100%;margin-left:0}.grid.editorial-list .card{grid-template-columns:110px 1fr}.grid.editorial-list .card-body{padding:14px}.player{gap:8px;padding:8px 10px}.player-volume input,.reader-range input{width:54px}}
