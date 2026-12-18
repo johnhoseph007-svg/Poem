@@ -2,6 +2,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const [featured, latest, trending, meta] = await Promise.all([api("/api/poems/featured"),api("/api/poems?sort=newest"),api("/api/poems/trending"),api("/api/poems/meta")]);
     const poems = latest.poems || [];
+    const dailyActions = qs("#daily-poem .btn-row"); if (dailyActions && !qs("#daily-archive-link")) dailyActions.insertAdjacentHTML("beforeend", '<a class="btn btn-ghost" id="daily-archive-link" href="daily.html">Daily archive</a>');
+    const audioPoems = poems.filter(p => p.audio_url).slice(0, 5); if (audioPoems.length) { const section = document.createElement("section"); section.className = "section"; section.innerHTML = '<div class="container"><div class="sec-head"><div><p class="eyebrow">Listen and linger</p><h2 class="h-serif">Instrumental journeys</h2></div></div><div class="grid" id="audio-playlist"></div></div>'; const anchor = qs("#trend-grid")?.closest("section"); if (anchor) anchor.after(section); section.querySelector("#audio-playlist").innerHTML = audioPoems.map(p => '<article class="card"><div class="card-body"><p class="eyebrow">Instrumental</p><h3 class="card-title">' + esc(p.title) + '</h3><div class="playlist-player" id="playlist-' + p.id + '"></div><a class="gold" href="poem.html?slug=' + encodeURIComponent(p.slug) + '">Read poem →</a></div></article>').join(""); audioPoems.forEach(p => attachPlayer(section.querySelector("#playlist-"+p.id),p.audio_url,{autoplay:false})); }
     if (poems.length) {
       const day = Math.floor(Date.now()/86400000), daily = poems[day % poems.length];
       const section = qs("#daily-poem");
