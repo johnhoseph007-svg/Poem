@@ -172,3 +172,208 @@ body.theme-light td{border-color:rgba(0,0,0,.06)}
 .price-tag{font-family:var(--serif);font-size:44px;color:var(--gold)}
 .testi{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:28px}
 .testi q{font-family:var(--serif);font-size:20px;font-style:italic;display:block;margin-bottom:14px;quotes:"\201C" "\201D"}
+
+/* =========================================
+   JJ THE ONE — LUXURY EXECUTIVE EDITION
+   Obsidian / Champagne / Editorial elegance
+========================================= */
+
+:root {
+  --ink: #090a0c;
+  --ink2: #111317;
+  --paper: #f2eee6;
+  --mut: #aaa49a;
+  --gold: #c9a96e;
+  --line: rgba(201,169,110,.22);
+  --accent: #6e3439;
+  --serif: "Cormorant Garamond", Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  letter-spacing: .012em;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--gold);
+  color: #090a0c;
+}
+
+a {
+  transition: color .25s ease, opacity .25s ease;
+}
+
+a:hover {
+  color: var(--gold);
+}
+
+header, nav, .navbar, .site-header {
+  background: rgba(9,10,12,.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+}
+
+nav a, .navbar a, .site-header a {
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  font-size: .72rem;
+}
+
+nav a:hover, .navbar a:hover {
+  color: var(--gold);
+}
+
+h1, h2, h3, .hero-title, .section-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -.025em;
+}
+
+h1, .hero-title {
+  font-size: clamp(3.4rem, 8vw, 7.2rem);
+  line-height: .94;
+}
+
+h2, .section-title {
+  font-size: clamp(2.35rem, 5vw, 4.4rem);
+  line-height: 1;
+}
+
+p {
+  line-height: 1.85;
+  color: var(--mut);
+}
+
+button, .btn, a.btn, input[type="submit"] {
+  border-radius: 2px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-size: .72rem;
+  transition: transform .25s ease, background .25s ease,
+              border-color .25s ease;
+}
+
+button:hover, .btn:hover, a.btn:hover,
+input[type="submit"]:hover {
+  transform: translateY(-2px);
+}
+
+.btn-primary, .primary-btn, button.primary {
+  background: var(--gold);
+  color: #101114;
+  border: 1px solid var(--gold);
+}
+
+.btn-primary:hover, .primary-btn:hover {
+  background: #dfc18a;
+  color: #090a0c;
+}
+
+.btn-secondary, .secondary-btn {
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid var(--line);
+}
+
+section {
+  position: relative;
+}
+
+.hero, .hero-section {
+  min-height: min(88vh, 900px);
+  display: flex;
+  align-items: center;
+  padding-top: clamp(80px, 12vw, 150px);
+  padding-bottom: clamp(80px, 12vw, 150px);
+}
+
+.hero p, .hero-section p {
+  max-width: 610px;
+}
+
+.card, .poem-card, .featured, .featured-poem,
+.testi, .mood-card, .newsletter, .reading-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,.035),
+    rgba(255,255,255,.008)
+  );
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 18px 55px rgba(0,0,0,.18);
+}
+
+.card:hover, .poem-card:hover, .mood-card:hover {
+  border-color: rgba(201,169,110,.55);
+  transform: translateY(-4px);
+  transition: transform .3s ease, border-color .3s ease;
+}
+
+.featured, .featured-poem {
+  padding: clamp(28px, 5vw, 64px);
+}
+
+input, textarea, select {
+  background: #101216 !important;
+  color: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 2px !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: 1px solid var(--gold);
+  border-color: var(--gold) !important;
+}
+
+footer {
+  background: #070809;
+  border-top: 1px solid var(--line);
+  color: var(--mut);
+}
+
+footer a {
+  color: var(--paper);
+}
+
+footer a:hover {
+  color: var(--gold);
+}
+
+hr, .divider {
+  border-color: var(--line);
+}
+
+@media (max-width: 700px) {
+  .hero, .hero-section {
+    min-height: auto;
+    padding-top: 110px;
+    padding-bottom: 90px;
+  }
+
+  h1, .hero-title {
+    font-size: clamp(3.2rem, 16vw, 5rem);
+  }
+
+  h2, .section-title {
+    font-size: clamp(2.3rem, 11vw, 3.4rem);
+  }
+
+  .featured, .featured-poem {
+    padding: 26px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
