@@ -54,7 +54,7 @@ async function sharePoem(title, slug) {
   const text = `"${title}" — a poem on ${SITE_NAME} ✨`;
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch {} }
   const wa = `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`;
-  window.open(wa, "_blank");
+  window.open(wa, "_blank", "noopener,noreferrer");
 }
 function shareRow(slug, title) {
   const url = `${SITE_URL}/poem.html?slug=${encodeURIComponent(slug)}`;
@@ -63,8 +63,13 @@ function shareRow(slug, title) {
     <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${enc('"' + title + '" — ' + SITE_NAME + " " + url)}">WhatsApp</a>
     <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc('"' + title + '" — ' + SITE_NAME)}&url=${enc(url)}">X</a>
     <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}">Facebook</a>
-    <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(url)}&text=${enc(title + " — " + SITE_NAME)}">Telegram</a>
-    <button class="btn btn-ghost" onclick="navigator.clipboard.writeText('${url}');toast('Link copied')">Copy link</button>
+    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url=${enc(url)}&text=${enc(title + " — " + SITE_NAME)}">Telegram</a>
+    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}">LinkedIn</a>
+    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://www.reddit.com/submit?url=${enc(url)}&title=${enc(title + " — " + SITE_NAME)}">Reddit</a>
+    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://www.tumblr.com/widgets/share/tool?canonicalUrl=${enc(url)}&title=${enc(title)}&caption=${enc(SITE_NAME)}">Tumblr</a>
+    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://bsky.app/intent/compose?text=${enc(text + " " + url)}">Bluesky</a>
+    <a class="btn btn-ghost" href="mailto:?subject=${enc(title + " — " + SITE_NAME)}&body=${enc(text + " " + url)}">Email</a>
+    <button class="btn btn-ghost" type="button" onclick="navigator.clipboard.writeText('${url}').then(()=>toast('Link copied')).catch(()=>toast('Copy unavailable — use your browser share option'))">Copy link</button>
   </div>`;
 }
 // nav + theme
