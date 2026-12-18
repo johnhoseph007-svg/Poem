@@ -5,7 +5,11 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "jj_poetry"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "2df2b4e9-f59c-497a-8833-bb3f4f0dec6f"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "e8a1a700143348938b1ac366bf995474"
 
 [vars]
 ALLOWED_ORIGIN = "*"
