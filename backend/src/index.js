@@ -153,11 +153,11 @@ export default {
         return json({ poem: poemPublic(p, user?.id, unlocked.includes(p.id)) }, 200, C);
       }
       if (path === "/api/poems/trending" && req.method === "GET") {
-        const { results } = await env.DB.prepare("SELECT p.* FROM poems p LEFT JOIN (
+        const { results } = await env.DB.prepare(`SELECT p.* FROM poems p LEFT JOIN (
             SELECT poem_id, COUNT(*) AS week_views FROM analytics_events
             WHERE event = 'view' AND created_at >= datetime('now', '-7 days') GROUP BY poem_id
           ) v ON v.poem_id = p.id
-          WHERE p.status = 'published' ORDER BY COALESCE(v.week_views, 0) DESC, p.rating_avg DESC, p.views DESC LIMIT 8").all();
+          WHERE p.status = 'published' ORDER BY COALESCE(v.week_views, 0) DESC, p.rating_avg DESC, p.views DESC LIMIT 8`).all();
         return json({ poems: results.map((p) => poemPublic(p, user?.id, false)) }, 200, C);
       }
       if (path === "/api/poems/meta" && req.method === "GET") {
