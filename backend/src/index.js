@@ -353,26 +353,35 @@ export default {
         }
         if (path === "/api/admin/poems" && req.method === "POST") {
           const d = await bodyOf(req);
-          const slug = (d.slug || d.title || "poem-" + uuid().slice(0, 6)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "poem-" + uuid().slice(0, 6);
-          const readSec = Math.max(15, Math.round(String(d.body || "").split(/\s+/).length / 2.5));
-          const pub = d.status === "published" ? (d.published_at || now()) : null;
+          const title = String(d.title || "").trim(), body = String(d.body || "").trim();
+          const status = ["draft", "scheduled", "published", "archived"].includes(d.status) ? d.status : "draft";
+          if (!title || !body) return json({ error: "A title and poem body are required." }, 400, C);
+          if (status === "scheduled" && !d.published_at) return json({ error: "Choose a publish date for scheduled poems." }, 400, C);
+          const slug = (d.slug || title || "poem-" + uuid().slice(0, 6)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "poem-" + uuid().slice(0, 6);
+          const readSec = Math.max(15, Math.round(body.split(/\s+/).length / 2.5));
+          const pub = status === "published" ? (d.published_at || now()) : (status === "scheduled" ? d.published_at : null);
           const r = await env.DB.prepare(`INSERT INTO poems (slug, title, excerpt, body, category, moods, language, cover_url, audio_url, audio_duration, status, featured, premium, price_cents, read_seconds, published_at)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(slug) DO NOTHING`)
-            .bind(slug, String(d.title).slice(0, 200), String(d.excerpt || "").slice(0, 400), String(d.body), String(d.category || "General"), JSON.stringify(d.moods || []), String(d.language || "en"),
-              String(d.cover_url || ""), String(d.audio_url || ""), parseInt(d.audio_duration) || 0, d.status || "draft", d.featured ? 1 : 0, d.premium ? 1 : 0, parseInt(d.price_cents) || 0, readSec, pub).run();
+            .bind(slug, title.slice(0, 200), String(d.excerpt || "").slice(0, 400), body, String(d.category || "General"), JSON.stringify(Array.isArray(d.moods) ? d.moods : []), String(d.language || "en"),
+              String(d.cover_url || ""), String(d.audio_url || ""), parseInt(d.audio_duration) || 0, status, d.featured ? 1 : 0, d.premium ? 1 : 0, parseInt(d.price_cents) || 0, readSec, pub).run();
           if (!r.meta.changes) return json({ error: "Slug already exists" }, 409, C);
           return json({ ok: true, slug }, 200, C);
         }
         const admPoem = path.match(/^\/api\/admin\/poems\/(\d+)$/);
         if (admPoem && req.method === "PUT") {
           const d = await bodyOf(req);
-          const readSec = d.body ? Math.max(15, Math.round(String(d.body).split(/\s+/).length / 2.5)) : undefined;
+          const title = String(d.title || "").trim(), body = String(d.body || "").trim();
+          const status = ["draft", "scheduled", "published", "archived"].includes(d.status) ? d.status : "draft";
+          if (!title || !body) return json({ error: "A title and poem body are required." }, 400, C);
+          if (status === "scheduled" && !d.published_at) return json({ error: "Choose a publish date for scheduled poems." }, 400, C);
+          const readSec = body ? Math.max(15, Math.round(body.split(/\s+/).length / 2.5)) : undefined;
           const existing = await env.DB.prepare("SELECT status, published_at FROM poems WHERE id = ?").bind(parseInt(admPoem[1])).first();
-          const pub = d.status === "published" ? (existing?.published_at || now()) : (d.status === "scheduled" ? (d.published_at || null) : null);
+          if (!existing) return json({ error: "Poem not found." }, 404, C);
+          const pub = status === "published" ? (existing.published_at || now()) : (status === "scheduled" ? d.published_at : null);
           await env.DB.prepare(`UPDATE poems SET title=?, excerpt=?, body=?, category=?, moods=?, language=?, cover_url=COALESCE(?,cover_url), audio_url=COALESCE(?,audio_url),
             audio_duration=COALESCE(?,audio_duration), status=?, featured=?, premium=?, price_cents=?, read_seconds=COALESCE(?,read_seconds), published_at=? WHERE id=?`)
-            .bind(String(d.title).slice(0, 200), String(d.excerpt || "").slice(0, 400), String(d.body), String(d.category || "General"), JSON.stringify(d.moods || []), String(d.language || "en"),
-              d.cover_url || null, d.audio_url || null, d.audio_duration != null ? parseInt(d.audio_duration) : null, d.status || "draft", d.featured ? 1 : 0, d.premium ? 1 : 0,
+            .bind(title.slice(0, 200), String(d.excerpt || "").slice(0, 400), body, String(d.category || "General"), JSON.stringify(Array.isArray(d.moods) ? d.moods : []), String(d.language || "en"),
+              d.cover_url || null, d.audio_url || null, d.audio_duration != null ? parseInt(d.audio_duration) : null, status, d.featured ? 1 : 0, d.premium ? 1 : 0,
               parseInt(d.price_cents) || 0, readSec || null, pub, parseInt(admPoem[1])).run();
           return json({ ok: true }, 200, C);
         }
