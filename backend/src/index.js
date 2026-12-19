@@ -174,7 +174,7 @@ export default {
         let unlocked = !p.premium;
         let myRating = null, liked = false;
         if (user) {
-          unlocked = unlocked || !!(await env.DB.prepare("SELECT id FROM premium_unlocks WHERE poem_id = ? AND user_id = ?").bind(p.id, user.id).first());
+          unlocked = unlocked || !!(await env.DB.prepare("SELECT id FROM premium_unlocks WHERE poem_id = ? AND user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(p.id, user.id).first());
           myRating = (await env.DB.prepare("SELECT stars, review FROM ratings WHERE poem_id = ? AND user_id = ?").bind(p.id, user.id).first()) || null;
           liked = !!(await env.DB.prepare("SELECT 1 AS x FROM likes WHERE poem_id = ? AND user_id = ?").bind(p.id, user.id).first());
         }
@@ -401,8 +401,8 @@ export default {
           const ext = String(d.filename || "file").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
           const key = `${kind}/${uuid()}.${ext}`;
           const signed = await presignPut(env, key, contentType);
-          const publicUrl = (kind === "audio" ? "" : (env.PUBLIC_AUDIO_BASE || "")) && env.PUBLIC_AUDIO_BASE ? env.PUBLIC_AUDIO_BASE + key : `https://s3.filebase.com/jj-the-one-media/${key}`;
-          return json({ upload_url: signed, key, public_url: env.PUBLIC_AUDIO_BASE ? env.PUBLIC_AUDIO_BASE + key : publicUrl }, 200, C);
+          const publicBase = (env.PUBLIC_AUDIO_BASE || `https://${env.FILEBASE_BUCKET || "jj-the-one-media"}.s3.filebase.com/`).replace(/\/?$/, "/");
+          return json({ upload_url: signed, key, public_url: publicBase + key }, 200, C);
         }
         if (path === "/api/admin/comments" && req.method === "GET") {
           const { results } = await env.DB.prepare("SELECT * FROM comments ORDER BY id DESC LIMIT 200").all();
@@ -459,7 +459,7 @@ export default {
           return json({ ok: true }, 200, C);
         }
         if (path === "/api/admin/backup" && req.method === "GET") {
-          const tables = ["poems", "poem_translations", "users", "comments", "ratings", "likes", "views", "poem_requests", "commissions", "premium_unlocks", "newsletter", "testimonials", "settings"];
+          const tables = ["poems", "poem_translations", "users", "comments", "ratings", "likes", "views", "poem_requests", "commissions", "premium_unlocks", "newsletter", "testimonials", "settings", "analytics_events"];
           const dump = { exported_at: now(), tables: {} };
           for (const t of tables) dump.tables[t] = (await env.DB.prepare("SELECT * FROM " + t).all()).results;
           return json(dump, 200, C);
