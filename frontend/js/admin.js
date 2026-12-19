@@ -116,8 +116,8 @@ async function delComment(id) { if (confirm("Delete comment?")) { await api("/ap
 // ---------- requests ----------
 async function requests() {
   const { requests } = await api("/api/admin/requests");
-  qs("#requests-table").innerHTML = requests.length ? `<table><tr><th>From</th><th>Topic</th><th>Mood / Occasion</th><th>Status</th><th></th></tr>` + requests.map((r) => `
-    <tr><td>${esc(r.name)}<br><span class="mut2" style="font-size:11px">${esc(r.email)}</span></td><td>${esc(r.topic)}</td><td>${esc(r.mood)}${r.occasion ? " · " + esc(r.occasion) : ""}</td><td><span class="badge">${esc(r.status)}</span></td>
+  qs("#requests-table").innerHTML = requests.length ? `<table><tr><th>From</th><th>Topic</th><th>Mood / Occasion</th><th>Details</th><th>Status</th><th></th></tr>` + requests.map((r) => `
+    <tr><td>${esc(r.name)}<br><span class="mut2" style="font-size:11px">${esc(r.email)}</span></td><td>${esc(r.topic)}</td><td>${esc(r.mood)}${r.occasion ? " · " + esc(r.occasion) : ""}</td><td style="max-width:320px;white-space:pre-wrap">${esc([r.dedication ? "Dedication: " + r.dedication : "", r.message || ""].filter(Boolean).join("\n\n")) || "—"}</td><td><span class="badge">${esc(r.status)}</span></td>
     <td>${["new", "in-progress", "done"].map((s) => `<button class="mini-btn ${r.status === s ? "good" : ""}" onclick="setReq(${r.id}, '${s}')">${s}</button>`).join("")}</td></tr>`).join("") + "</table>"
     : `<p class="mut center" style="padding:30px">No poem requests yet.</p>`;
 }
@@ -125,12 +125,13 @@ async function setReq(id, st) { await api("/api/admin/requests/" + id, { method:
 // ---------- commissions ----------
 async function commissions() {
   const { commissions } = await api("/api/admin/commissions");
-  qs("#comm-table").innerHTML = commissions.length ? `<table><tr><th>Client</th><th>Occasion</th><th>Details</th><th>Budget</th><th>Status</th><th></th></tr>` + commissions.map((c) => `
-    <tr><td>${esc(c.email)}</td><td>${esc(c.occasion)}</td><td style="max-width:280px">${esc(c.details)}</td><td>${esc(c.budget)}</td><td><span class="badge">${esc(c.status)}</span></td>
+  qs("#comm-table").innerHTML = commissions.length ? `<table><tr><th>Client</th><th>Occasion</th><th>Details</th><th>Budget / deadline</th><th>Status</th><th>Delivery text</th><th>Payment reference</th><th></th></tr>` + commissions.map((c) => `
+    <tr><td>${esc(c.email)}</td><td>${esc(c.occasion)}</td><td style="max-width:280px">${esc(c.details)}</td><td>${esc(c.budget)}<br><span class="mut2">${esc(c.deadline || "No deadline")}</span></td><td><span class="badge">${esc(c.status)}</span></td><td><input id="comm-delivery-${c.id}" value="${esc(c.delivery_text || "")}" placeholder="Delivery text" style="min-width:180px"></td><td><input id="comm-payment-${c.id}" value="${esc(c.payment_ref || "")}" placeholder="Payment reference" style="min-width:150px"></td><td>${["new", "in-progress", "delivered", "paid"].map((s) => `<button class="mini-btn ${c.status === s ? "good" : ""}" onclick="setComm(${c.id}, '${s}')">${s}</button>`).join("")}<button class="mini-btn" onclick="saveCommDetails(${c.id}, '${c.status}')">Save details</button></td></tr>`).join("") + "</table>"
     <td>${["new", "in-progress", "delivered", "paid"].map((s) => `<button class="mini-btn ${c.status === s ? "good" : ""}" onclick="setComm(${c.id}, '${s}')">${s}</button>`).join("")}</td></tr>`).join("") + "</table>"
     : `<p class="mut center" style="padding:30px">No commissions yet.</p>`;
 }
 async function setComm(id, st) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status: st } }); commissions(); }
+async function saveCommDetails(id, status) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status, delivery_text: qs("#comm-delivery-" + id).value, payment_ref: qs("#comm-payment-" + id).value } }); toast("Commission details saved."); commissions(); }
 // ---------- testimonials ----------
 async function testimonials() {
   const { testimonials } = await api("/api/admin/testimonials");
