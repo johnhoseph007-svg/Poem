@@ -423,3 +423,5 @@ hr, .divider {
 .p-wave-progress{position:absolute;inset:0 auto 0 0;width:0;background:rgba(201,169,110,.2);border-right:1px solid var(--gold);pointer-events:none}
 body.theme-contrast{--ink:#000;--ink2:#080808;--ink3:#111;--paper:#fff;--mut:#eee;--mut2:#ddd;--gold:#ffe082;--line:rgba(255,224,130,.65)}
 @media(max-width:640px){.daily-card{grid-template-columns:1fr}.daily-mark{display:none}.player{gap:8px;padding:8px 10px}.p-waveform{min-width:40px}}
+
+#load-more[hidden]{display:none}
