@@ -187,6 +187,6 @@ async function backup() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
     a.download = "jj-the-one-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
-    toast("Backup downloaded ✔ (a daily copy also auto-uploads to Filebase)");
+    toast("Backup downloaded ✔. Nightly remote backups use the separate private Filebase bucket.");
   };
 }
