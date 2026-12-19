@@ -52,7 +52,7 @@ Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> Connect Git (or di
 
 ### 6. Filebase buckets (media + private backups)
 - Create a Filebase account (free tier).
-- Create `jj-the-one-media` and make this media bucket public-read so poem audio and covers can load.
+- Create `jj-the-one-media` and make this media bucket public-read so poem audio and covers can load. Configure its CORS policy to allow `PUT` from `https://poem-4mi.pages.dev` with the `Content-Type` header so Studio uploads work from the browser.
 - Create a second bucket named `jj-the-one-backups` and keep it private. Database backups must never be stored in the public media bucket.
 - `FILEBASE_BUCKET`, `FILEBASE_BACKUP_BUCKET`, and `PUBLIC_AUDIO_BASE` are already set in `backend/wrangler.toml`.
 
