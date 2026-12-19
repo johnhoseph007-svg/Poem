@@ -142,9 +142,10 @@ export default {
         if (q.get("premium") === "1") wh.push("premium = 1");
         const sort = { newest: "published_at DESC", views: "views DESC", rating: "rating_avg DESC", comments: "comments_count DESC", loved: "likes_count DESC, rating_avg DESC, rating_count DESC" }[q.get("sort")] || "published_at DESC";
         const page = Math.max(1, parseInt(q.get("page")) || 1);
+        const total = (await env.DB.prepare(`SELECT COUNT(*) AS total FROM poems WHERE ${wh.join(" AND ")}`).bind(...args).first())?.total || 0;
         const { results } = await env.DB.prepare(`SELECT * FROM poems WHERE ${wh.join(" AND ")} ORDER BY ${sort} LIMIT 24 OFFSET ?`).bind(...args, (page - 1) * 24).all();
         const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
-        return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))) }, 200, C);
+        return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))), total, page, page_size: 24 }, 200, C);
       }
       if (path === "/api/poems/featured" && req.method === "GET") {
         const p = await env.DB.prepare("SELECT * FROM poems WHERE status = 'published' AND featured = 1 ORDER BY published_at DESC LIMIT 1").first()
