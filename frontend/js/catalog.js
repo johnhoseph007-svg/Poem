@@ -1,4 +1,5 @@
 let META = { categories: [], moods: [] };
+let PAGE = 1, TOTAL = 0, LOADING = false, REQUEST_ID = 0;
 document.addEventListener("DOMContentLoaded", async () => {
   META = await api("/api/poems/meta").catch(() => META);
   qs("#f-category").innerHTML = `<option value="">All categories</option>` + META.categories.map((c) => `<option>${esc(c)}</option>`).join("");
@@ -10,13 +11,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (p.get("mood")) qs("#f-mood").value = p.get("mood");
   if (p.get("language")) qs("#f-language").value = p.get("language");
   if (p.get("search")) qs("#f-search").value = p.get("search");
-  ["#f-search", "#f-category", "#f-mood", "#f-language", "#f-audio", "#f-sort"].forEach((s) => { qs(s).oninput = load; });
+  ["#f-search", "#f-category", "#f-mood", "#f-language", "#f-audio", "#f-sort"].forEach((s) => {
+    qs(s).oninput = () => { PAGE = 1; load(true); };
+  });
+  qs("#load-more").onclick = () => { if (!LOADING && PAGE * 24 < TOTAL) { PAGE += 1; load(false); } };
   qs("#view-grid").onclick = () => setLayout("grid");
   qs("#view-list").onclick = () => setLayout("list");
   setLayout("grid");
-  load();
+  load(true);
 });
-async function load() {
+async function load(reset = true) {
+  if (LOADING) return;
+  LOADING = true;
+  const requestId = ++REQUEST_ID;
+  if (reset) { PAGE = 1; qs("#grid").innerHTML = `<p class="mut center">Searching the verses…</p>`; }
   const q = new URLSearchParams();
   if (qs("#f-search").value) q.set("search", qs("#f-search").value);
   if (qs("#f-category").value) q.set("category", qs("#f-category").value);
@@ -24,14 +32,24 @@ async function load() {
   if (qs("#f-language").value) q.set("language", qs("#f-language").value);
   if (qs("#f-audio").value) q.set("has_audio", qs("#f-audio").value);
   if (qs("#f-sort").value) q.set("sort", qs("#f-sort").value);
-  qs("#grid").innerHTML = `<p class="mut center">Searching the verses…</p>`;
+  q.set("page", String(PAGE));
   try {
-    const { poems } = await api("/api/poems?" + q.toString());
-    qs("#count").textContent = poems.length + " poem" + (poems.length === 1 ? "" : "s");
-    qs("#grid").innerHTML = poems.length ? poems.map(cardHTML).join("") : `<div class="center mut" style="grid-column:1/-1"><p style="font-family:var(--serif);font-size:28px">Nothing here yet…</p><p>The ink is still drying. Check back soon.</p></div>`;
-  } catch (e) { qs("#grid").innerHTML = `<p class="center mut">${esc(e.message)}</p>`; }
+    const data = await api("/api/poems?" + q.toString());
+    if (requestId !== REQUEST_ID) return;
+    const poems = data.poems || [];
+    TOTAL = Number(data.total ?? poems.length);
+    const shown = reset ? poems.length : Math.min(TOTAL, (PAGE - 1) * 24 + poems.length);
+    qs("#count").textContent = `Showing ${shown} of ${TOTAL} poem${TOTAL === 1 ? "" : "s"}`;
+    if (reset) qs("#grid").innerHTML = poems.length ? poems.map(cardHTML).join("") : `<div class="center mut" style="grid-column:1/-1"><p style="font-family:var(--serif);font-size:28px">Nothing here yet…</p><p>The ink is still drying. Check back soon.</p></div>`;
+    else if (poems.length) qs("#grid").insertAdjacentHTML("beforeend", poems.map(cardHTML).join(""));
+    qs("#load-more").hidden = shown >= TOTAL || poems.length < 24;
+    if (!TOTAL) qs("#count").textContent = "0 poems";
+  } catch (e) {
+    if (requestId === REQUEST_ID) qs("#grid").innerHTML = `<p class="center mut">${esc(e.message)}</p>`;
+  } finally {
+    if (requestId === REQUEST_ID) LOADING = false;
+  }
 }
-
 function setLayout(layout) {
   const grid = qs("#grid");
   grid.classList.toggle("editorial-list", layout === "list");
