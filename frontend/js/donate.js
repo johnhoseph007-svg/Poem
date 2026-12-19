@@ -5,8 +5,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const data = await api("/api/site-settings");
     const raw = String(data?.settings?.donate_link || "").trim();
     if (!raw) return;
-    const number = raw.replace(/[\\s().-]/g, "");
-    const validKenyan = /^(?:\\+254|254|0)(?:7\\d{8}|1\\d{8})$/.test(number);
+    const number = raw.replace(/[\s().-]/g, "");
+    const validKenyan = /^(?:\+254|254|0)(?:7\d{8}|1\d{8})$/.test(number);
     if (!validKenyan) {
       root.textContent = "M-Pesa donations are being configured. Please check back soon.";
       return;
