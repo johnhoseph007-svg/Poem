@@ -73,7 +73,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!navLinks.contains(event.target) && !burger.contains(event.target)) closeMenu();
     });
   }
-  const pg = location.pathname.split("/").pop() || "index.html"; qsa(".nav-links a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === pg));
+  const pg = location.pathname.split("/").pop() || "index.html";
+  qsa(".nav-links a").forEach(a => {
+    const href = (a.getAttribute("href") || "").split("?")[0];
+    const target = href === "/" ? "index.html" : href;
+    const active = target === pg;
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
   const nav = qs(".nav-links"); if (nav && !qs('[href="library.html"]', nav)) nav.insertAdjacentHTML("beforeend", '<a href="library.html">My Library</a>');
   const meA = qs("#nav-auth"); if (meA) api("/api/me").then(({ user }) => { meA.textContent = user ? (user.admin ? "Studio" : "Account") : "Sign in"; meA.href = user ? (user.admin ? "admin.html" : "account.html") : "auth.html"; }).catch(() => {});
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
