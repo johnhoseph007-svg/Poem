@@ -383,9 +383,15 @@ export default {
         if (path.match(/^\/api\/admin\/sign-upload$/) && req.method === "POST") {
           const d = await bodyOf(req);
           const kind = d.kind === "audio" ? "audio" : "covers";
+          const contentType = String(d.content_type || "").toLowerCase();
+          const allowed = kind === "audio"
+            ? ["audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/webm"]
+            : ["image/jpeg", "image/png", "image/webp"];
+          if (!allowed.includes(contentType)) return json({ error: "Unsupported media type." }, 400, C);
+          if (!env.FILEBASE_KEY || !env.FILEBASE_SECRET) return json({ error: "Media storage is not configured yet. Add the Filebase credentials to the Worker secrets." }, 503, C);
           const ext = String(d.filename || "file").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
           const key = `${kind}/${uuid()}.${ext}`;
-          const signed = await presignPut(env, key, d.content_type || "application/octet-stream");
+          const signed = await presignPut(env, key, contentType);
           const publicUrl = (kind === "audio" ? "" : (env.PUBLIC_AUDIO_BASE || "")) && env.PUBLIC_AUDIO_BASE ? env.PUBLIC_AUDIO_BASE + key : `https://s3.filebase.com/jj-the-one-media/${key}`;
           return json({ upload_url: signed, key, public_url: env.PUBLIC_AUDIO_BASE ? env.PUBLIC_AUDIO_BASE + key : publicUrl }, 200, C);
         }
