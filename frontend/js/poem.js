@@ -46,7 +46,7 @@ function setupTools() {
   const sizeRange = qs("#font-size-range"); if (sizeRange) { sizeRange.value = String(Math.round(parseFloat(getComputedStyle(qs("#p-body")).fontSize))); sizeRange.oninput = () => { qs("#p-body").style.fontSize = sizeRange.value + "px"; }; }
   const lineRange = qs("#line-height-range"); if (lineRange) lineRange.oninput = () => { qs("#p-body").style.lineHeight = lineRange.value; };
   const speedRange = qs("#auto-speed"); if (speedRange) speedRange.oninput = () => { AUTO_SPEED = Number(speedRange.value); };
-  qsa("#tools .tool").forEach(b => b.onclick = () => {
+  qsa("#tools .tool[data-act]").forEach(b => b.onclick = () => {
     const act = b.dataset.act;
     if (act === "theme") { setTheme(b.dataset.v); qsa('[data-act="theme"]').forEach(x => x.classList.toggle("on", x===b)); }
     if (act === "font") { qs("#p-body").className = "poem-body" + (b.dataset.v !== "serif" ? " font-"+b.dataset.v : ""); if (!REVEAL) qs("#p-body").classList.add("no-reveal"); qsa('[data-act="font"]').forEach(x => x.classList.toggle("on",x===b)); }
