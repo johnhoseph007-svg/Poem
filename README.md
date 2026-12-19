@@ -32,9 +32,9 @@ npx wrangler d1 execute jj_poetry --file=schema.sql
 ```
 npx wrangler secret put SESSION_SECRET     # any long random string
 npx wrangler secret put ADMIN_EMAIL        # your email - only this email gets admin/studio access
-npx wrangler secret put FILEBASE_KEY       # from filebase.com (free, no card)
-npx wrangler secret put FILEBASE_SECRET    # from filebase.com
-npx wrangler secret put EMAIL_API_KEY      # from resend.com free tier (optional - dev mode works without it)
+npx wrangler secret put FILEBASE_KEY       # Filebase S3 access key
+npx wrangler secret put FILEBASE_SECRET    # Filebase S3 secret key
+npx wrangler secret put EMAIL_API_KEY      # Resend API key (required for secure sign-in)
 ```
 
 ### 3. Backend - deploy
@@ -50,17 +50,18 @@ Edit `wrangler.toml` -> set `ALLOWED_ORIGIN` to your future Pages URL (or `*` te
 ### 5. Frontend - deploy to Pages
 Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> Connect Git (or direct upload of the `frontend/` folder). Your site: `https://<project>.pages.dev`.
 
-### 6. Filebase bucket (audio + covers + backups)
-- Create account at filebase.com (no credit card)
-- Create bucket named `jj-the-one-media`
-- Make it public-read (bucket settings) so audio streams directly
-- Set `PUBLIC_AUDIO_BASE` in wrangler.toml: `https://jj-the-one-media.s3.filebase.com/`
+### 6. Filebase buckets (media + private backups)
+- Create a Filebase account (free tier).
+- Create `jj-the-one-media` and make this media bucket public-read so poem audio and covers can load.
+- Create a second bucket named `jj-the-one-backups` and keep it private. Database backups must never be stored in the public media bucket.
+- `FILEBASE_BUCKET`, `FILEBASE_BACKUP_BUCKET`, and `PUBLIC_AUDIO_BASE` are already set in `backend/wrangler.toml`.
 
 ### 7. First admin login
 - Open your site -> Sign in -> enter the ADMIN_EMAIL -> magic link arrives -> studio unlocks at `/admin.html`.
 
 ## Notes
-- Dev mode: without EMAIL_API_KEY the magic code is returned by the API and shown on screen - fine for testing.
+- Secure sign-in requires `EMAIL_API_KEY`. The production API never returns magic codes to the browser. The default sender uses Resend’s `onboarding@resend.dev` test sender; to send to arbitrary readers, configure a sender identity/domain verified with Resend.
+- The Pages frontend proxies `/api/*` through a same-origin Pages Function so session cookies work reliably on mobile browsers. `_routes.json` keeps static assets outside Function invocation.
 - Payments: replace placeholder links in `frontend/js/config.js` (BUYMEACOFFEE_URL etc.) with your real links when ready.
 - Daily DB backup: scheduled worker dumps D1 to Filebase (cron in wrangler.toml).
 - All phases of the roadmap live behind flags in `config.js` - everything ships now.
