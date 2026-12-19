@@ -426,13 +426,19 @@ export default {
     }
   },
 
-  // Daily backup: dump D1 to Filebase (2AM UTC)
+  // Publish scheduled poems every five minutes; back up persistent data once daily.
   async scheduled(event, env) {
     try {
-      const tables = ["poems", "comments", "ratings", "newsletter", "poem_requests", "commissions", "testimonials"];
-      const dump = { exported_at: now(), tables: {} };
-      for (const t of tables) dump.tables[t] = (await env.DB.prepare("SELECT * FROM " + t).all()).results;
+      const stamp = now();
+      await env.DB.prepare("UPDATE poems SET status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE status = 'scheduled' AND published_at IS NOT NULL AND published_at <= ?")
+        .bind(stamp, stamp, stamp).run();
+
+      if (event.cron !== "0 2 * * *") return;
+      // Sessions and one-time auth codes are intentionally excluded from backups.
+      const tables = ["poems", "poem_translations", "users", "comments", "ratings", "likes", "views", "poem_requests", "commissions", "premium_unlocks", "newsletter", "testimonials", "settings", "analytics_events"];
+      const dump = { exported_at: stamp, tables: {} };
+      for (const table of tables) dump.tables[table] = (await env.DB.prepare("SELECT * FROM " + table).all()).results;
       await putObject(env, `backups/d1-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(dump));
-    } catch (e) { console.error("backup failed", e); }
+    } catch (e) { console.error("scheduled task failed", e); }
   },
 };
