@@ -86,7 +86,7 @@ export default {
         const { email } = await bodyOf(req);
         if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Valid email required" }, 400, C);
         if (!env.EMAIL_API_KEY) return json({ error: "Sign-in email is not configured yet. Add the EMAIL_API_KEY secret to the Worker to enable secure sign-in." }, 503, C);
-        if (!(await rateLimit(env, "auth:" + email, 5, 900))) return json({ error: "Too many attempts. Try later." }, 429, C);
+        if (!(await rateLimit(env, "auth:" + String(email).toLowerCase(), 5, 900))) return json({ error: "Too many attempts. Try later." }, 429, C);
         const code = uuid().slice(0, 24);
         const expires = new Date(Date.now() + 15 * 60e3).toISOString().replace("T", " ").slice(0, 19);
         await env.DB.prepare("INSERT INTO auth_codes (code, email, expires_at) VALUES (?,?,?)").bind(code, email.toLowerCase(), expires).run();
@@ -429,7 +429,8 @@ export default {
         }
         if (path.match(/^\/api\/admin\/requests\/(\d+)$/) && req.method === "PATCH") {
           const { status } = await bodyOf(req);
-          await env.DB.prepare("UPDATE poem_requests SET status = ? WHERE id = ?").bind(String(status).slice(0, 20), parseInt(path.match(/^\/api\/admin\/requests\/(\d+)$/)[1])).run();
+          if (!["new", "in-progress", "done", "archived"].includes(status)) return json({ error: "Invalid request status." }, 400, C);
+          await env.DB.prepare("UPDATE poem_requests SET status = ? WHERE id = ?").bind(status, parseInt(path.match(/^\/api\/admin\/requests\/(\d+)$/)[1])).run();
           return json({ ok: true }, 200, C);
         }
         if (path === "/api/admin/commissions" && req.method === "GET") {
@@ -439,8 +440,9 @@ export default {
         const admComm = path.match(/^\/api\/admin\/commissions\/(\d+)$/);
         if (admComm && req.method === "PATCH") {
           const d = await bodyOf(req);
+          if (!["new", "in-progress", "delivered", "paid"].includes(d.status)) return json({ error: "Invalid commission status." }, 400, C);
           await env.DB.prepare("UPDATE commissions SET status = ?, delivery_text = COALESCE(?, delivery_text), payment_ref = COALESCE(?, payment_ref) WHERE id = ?")
-            .bind(String(d.status).slice(0, 20), d.delivery_text ?? null, d.payment_ref ?? null, parseInt(admComm[1])).run();
+            .bind(d.status, d.delivery_text ?? null, d.payment_ref ?? null, parseInt(admComm[1])).run();
           return json({ ok: true }, 200, C);
         }
         if (path === "/api/admin/testimonials" && req.method === "GET") {
