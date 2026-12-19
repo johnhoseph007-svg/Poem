@@ -382,11 +382,13 @@ export default {
           const readSec = body ? Math.max(15, Math.round(body.split(/\s+/).length / 2.5)) : undefined;
           const existing = await env.DB.prepare("SELECT status, published_at FROM poems WHERE id = ?").bind(parseInt(admPoem[1])).first();
           if (!existing) return json({ error: "Poem not found." }, 404, C);
+          const duplicate = await env.DB.prepare("SELECT id FROM poems WHERE slug = ? AND id <> ?").bind(slug, parseInt(admPoem[1])).first();
+          if (duplicate) return json({ error: "That poem URL is already in use." }, 409, C);
           const pub = status === "published" ? (existing.published_at || now()) : (status === "scheduled" ? d.published_at : null);
-          await env.DB.prepare(`UPDATE poems SET title=?, excerpt=?, body=?, category=?, moods=?, language=?, cover_url=COALESCE(?,cover_url), audio_url=COALESCE(?,audio_url),
+          await env.DB.prepare(`UPDATE poems SET slug=?, title=?, excerpt=?, body=?, category=?, moods=?, language=?, cover_url=COALESCE(?,cover_url), audio_url=COALESCE(?,audio_url), updated_at=?
             audio_duration=COALESCE(?,audio_duration), status=?, featured=?, premium=?, price_cents=?, read_seconds=COALESCE(?,read_seconds), published_at=? WHERE id=?`)
-            .bind(title.slice(0, 200), String(d.excerpt || "").slice(0, 400), body, String(d.category || "General"), JSON.stringify(Array.isArray(d.moods) ? d.moods : []), String(d.language || "en"),
-              d.cover_url || null, d.audio_url || null, d.audio_duration != null ? parseInt(d.audio_duration) : null, status, d.featured ? 1 : 0, d.premium ? 1 : 0,
+            .bind(slug, title.slice(0, 200), String(d.excerpt || "").slice(0, 400), body, String(d.category || "General"), JSON.stringify(Array.isArray(d.moods) ? d.moods : []), String(d.language || "en"),
+              d.cover_url || null, d.audio_url || null, now(), d.audio_duration != null ? parseInt(d.audio_duration) : null, status, d.featured ? 1 : 0, d.premium ? 1 : 0,
               parseInt(d.price_cents) || 0, readSec || null, pub, parseInt(admPoem[1])).run();
           return json({ ok: true }, 200, C);
         }
