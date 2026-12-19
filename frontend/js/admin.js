@@ -1,5 +1,5 @@
 let ME = null, POEMS = [], EDIT_ID = null, UP = { cover_url: null, audio_url: null, audio_duration: null };
-const TABS = [["dash", "Dashboard"], ["poems", "Poems"], ["editor", "＋ New Poem"], ["comments", "Comments"], ["requests", "Requests"], ["commissions", "Commissions"], ["testimonials", "Testimonials"], ["subscribers", "Subscribers"], ["settings", "Settings"], ["backup", "Backup"]];
+const TABS = [["dash", "Dashboard"], ["poems", "Poems"], ["editor", "＋ New Poem"], ["comments", "Comments"], ["requests", "Requests"], ["commissions", "Commissions"], ["testimonials", "Testimonials"], ["subscribers", "Subscribers"], ["premium", "Premium claims"], ["settings", "Settings"], ["backup", "Backup"]];
 document.addEventListener("DOMContentLoaded", async () => {
   try { ME = await api("/api/me"); } catch { ME = { user: null }; }
   if (!ME.user || !ME.user.admin) {
@@ -15,7 +15,7 @@ function show(tab) {
   qsa("#admin-tabs .tool").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   qsa(".tab-pane").forEach((p) => p.style.display = "none");
   qs("#tab-" + tab).style.display = "";
-  ({ dash, poems, editor, comments, requests, commissions, testimonials, subscribers, settings, backup })[tab]();
+  ({ dash, poems, editor, comments, requests, commissions, testimonials, subscribers, premium: premiumClaims, settings, backup })[tab]();
 }
 // ---------- dashboard ----------
 async function dash() {
@@ -147,15 +147,29 @@ async function exportSubs() {
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = "subscribers.csv"; a.click();
 }
+// ---------- premium payment review ----------
+async function premiumClaims() {
+  const { claims } = await api("/api/admin/premium-claims");
+  qs("#premium-claims-table").innerHTML = claims.length ? `<table><tr><th>Reader</th><th>Poem</th><th>Payment reference</th><th>Submitted</th><th></th></tr>` +
+    claims.map(c => `<tr><td>${esc(c.email)}</td><td>${esc(c.poem_title)}</td><td>${esc(c.payment_ref)}</td><td>${timeAgo(c.created_at)}</td><td><button class="mini-btn good" onclick="reviewPremiumClaim(${c.id}, true)">Approve</button><button class="mini-btn danger" onclick="reviewPremiumClaim(${c.id}, false)">Reject</button></td></tr>`).join("") + "</table>" :
+    '<p class="mut center" style="padding:30px">No premium payment claims are waiting for review.</p>';
+}
+async function reviewPremiumClaim(id, approve) {
+  if (!approve && !confirm("Reject and remove this payment claim?")) return;
+  await api("/api/admin/premium-claims/" + id, { method: approve ? "PATCH" : "DELETE" });
+  toast(approve ? "Premium access approved." : "Payment claim rejected.");
+  premiumClaims();
+}
 // ---------- settings ----------
 async function settings() {
   const { settings } = await api("/api/admin/settings");
   qs("#s-hero").value = settings.hero_text || "";
   qs("#s-donate").value = settings.donate_link || "";
+  qs("#s-premium").value = settings.premium_link || "";
   qs("#s-commprice").value = settings.commission_price || "";
   qs("#settings-form").onsubmit = async (e) => {
     e.preventDefault();
-    await api("/api/admin/settings", { method: "PUT", body: { hero_text: qs("#s-hero").value, donate_link: qs("#s-donate").value, commission_price: qs("#s-commprice").value } });
+    await api("/api/admin/settings", { method: "PUT", body: { hero_text: qs("#s-hero").value, donate_link: qs("#s-donate").value, premium_link: qs("#s-premium").value, commission_price: qs("#s-commprice").value } });
     toast("Settings saved");
   };
 }
