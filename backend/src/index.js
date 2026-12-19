@@ -142,7 +142,9 @@ export default {
         if (q.get("premium") === "1") wh.push("premium = 1");
         const sort = { newest: "published_at DESC", views: "views DESC", rating: "rating_avg DESC", comments: "comments_count DESC", loved: "likes_count DESC, rating_avg DESC, rating_count DESC" }[q.get("sort")] || "published_at DESC";
         const page = Math.max(1, parseInt(q.get("page")) || 1);
-        const total = (await env.DB.prepare(`SELECT COUNT(*) AS total FROM poems WHERE ${wh.join(" AND ")}`).bind(...args).first())?.total || 0;
+        const countQuery = env.DB.prepare(`SELECT COUNT(*) AS total FROM poems WHERE ${wh.join(" AND ")}`);
+        const countRow = args.length ? await countQuery.bind(...args).first() : await countQuery.first();
+        const total = countRow?.total || 0;
         const { results } = await env.DB.prepare(`SELECT * FROM poems WHERE ${wh.join(" AND ")} ORDER BY ${sort} LIMIT 24 OFFSET ?`).bind(...args, (page - 1) * 24).all();
         const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
         return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))), total, page, page_size: 24 }, 200, C);
