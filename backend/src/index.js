@@ -320,6 +320,21 @@ export default {
       if (path.startsWith("/api/admin")) {
         if (!isAdmin(user, env)) return json({ error: "Forbidden - admin only" }, 403, C);
 
+        if (path === "/api/admin/premium-claims" && req.method === "GET") {
+          const { results } = await env.DB.prepare(`SELECT pu.id, pu.poem_id, p.title AS poem_title, p.slug, u.email, substr(pu.payment_ref, 9) AS payment_ref, pu.created_at
+            FROM premium_unlocks pu JOIN poems p ON p.id = pu.poem_id JOIN users u ON u.id = pu.user_id
+            WHERE pu.payment_ref LIKE 'PENDING:%' ORDER BY pu.id DESC`).all();
+          return json({ claims: results }, 200, C);
+        }
+        const premiumClaim = path.match(/^\/api\/admin\/premium-claims\/(\d+)$/);
+        if (premiumClaim && req.method === "PATCH") {
+          await env.DB.prepare("UPDATE premium_unlocks SET payment_ref = substr(payment_ref, 9) WHERE id = ? AND payment_ref LIKE 'PENDING:%'").bind(parseInt(premiumClaim[1])).run();
+          return json({ ok: true }, 200, C);
+        }
+        if (premiumClaim && req.method === "DELETE") {
+          await env.DB.prepare("DELETE FROM premium_unlocks WHERE id = ? AND payment_ref LIKE 'PENDING:%'").bind(parseInt(premiumClaim[1])).run();
+          return json({ ok: true }, 200, C);
+        }
         if (path === "/api/admin/stats" && req.method === "GET") {
           const c = async (sql) => (await env.DB.prepare(sql).first())?.c ?? 0;
           return json({
