@@ -117,7 +117,7 @@ export default {
           myRatings = (await env.DB.prepare("SELECT poem_id, stars, review FROM ratings WHERE user_id = ?").bind(user.id).all()).results;
         } else {
           myRatings = (await env.DB.prepare("SELECT poem_id, stars, review FROM ratings WHERE user_id = ?").bind(user.id).all()).results;
-          myUnlocks = (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ?").bind(user.id).all()).results.map((r) => r.poem_id);
+          myUnlocks = (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id);
           myCommissions = (await env.DB.prepare("SELECT * FROM commissions WHERE user_id = ? ORDER BY id DESC").bind(user.id).all()).results;
         }
         return json({ user: { ...user, admin }, myRatings, myUnlocks, myCommissions }, 200, C);
@@ -125,7 +125,7 @@ export default {
 
       // ===== Public site settings (explicit allow-list; private settings stay private) =====
       if (path === "/api/site-settings" && req.method === "GET") {
-        const { results } = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN (?, ?, ?)").bind("donate_link", "commission_price", "hero_text").all();
+        const { results } = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN (?, ?, ?, ?)").bind("donate_link", "commission_price", "hero_text", "premium_link").all();
         return json({ settings: Object.fromEntries(results.map((r) => [r.key, r.value])) }, 200, C);
       }
 
@@ -133,7 +133,7 @@ export default {
       if (path === "/api/poems" && req.method === "GET") {
         const q = url.searchParams;
         const wh = ["status = 'published'"], args = [];
-        if (q.get("search")) { wh.push("(title LIKE ? OR excerpt LIKE ? OR body LIKE ? OR category LIKE ?)"); const s = "%" + q.get("search") + "%"; args.push(s, s, s, s); }
+        if (q.get("search")) { wh.push("(title LIKE ? OR excerpt LIKE ? OR body LIKE ? OR category LIKE ? OR moods LIKE ?)"); const s = "%" + q.get("search") + "%"; args.push(s, s, s, s, s); }
         if (q.get("category")) { wh.push("category = ?"); args.push(q.get("category")); }
         if (q.get("mood")) { wh.push("moods LIKE ?"); args.push('%"' + q.get("mood") + '"%'); }
         if (q.get("language")) { wh.push("language = ?"); args.push(q.get("language")); }
@@ -142,18 +142,22 @@ export default {
         const sort = { newest: "published_at DESC", views: "views DESC", rating: "rating_avg DESC", comments: "comments_count DESC", loved: "likes_count DESC, rating_avg DESC, rating_count DESC" }[q.get("sort")] || "published_at DESC";
         const page = Math.max(1, parseInt(q.get("page")) || 1);
         const { results } = await env.DB.prepare(`SELECT * FROM poems WHERE ${wh.join(" AND ")} ORDER BY ${sort} LIMIT 24 OFFSET ?`).bind(...args, (page - 1) * 24).all();
-        const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ?").bind(user.id).all()).results.map((r) => r.poem_id) : [];
+        const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
         return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))) }, 200, C);
       }
       if (path === "/api/poems/featured" && req.method === "GET") {
         const p = await env.DB.prepare("SELECT * FROM poems WHERE status = 'published' AND featured = 1 ORDER BY published_at DESC LIMIT 1").first()
           || await env.DB.prepare("SELECT * FROM poems WHERE status = 'published' ORDER BY published_at DESC LIMIT 1").first();
         if (!p) return json({ poem: null }, 200, C);
-        const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ?").bind(user.id).all()).results.map((r) => r.poem_id) : [];
+        const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
         return json({ poem: poemPublic(p, user?.id, unlocked.includes(p.id)) }, 200, C);
       }
       if (path === "/api/poems/trending" && req.method === "GET") {
-        const { results } = await env.DB.prepare("SELECT * FROM poems WHERE status = 'published' ORDER BY views DESC, rating_avg DESC LIMIT 8").all();
+        const { results } = await env.DB.prepare("SELECT p.* FROM poems p LEFT JOIN (
+            SELECT poem_id, COUNT(*) AS week_views FROM analytics_events
+            WHERE event = 'view' AND created_at >= datetime('now', '-7 days') GROUP BY poem_id
+          ) v ON v.poem_id = p.id
+          WHERE p.status = 'published' ORDER BY COALESCE(v.week_views, 0) DESC, p.rating_avg DESC, p.views DESC LIMIT 8").all();
         return json({ poems: results.map((p) => poemPublic(p, user?.id, false)) }, 200, C);
       }
       if (path === "/api/poems/meta" && req.method === "GET") {
@@ -212,7 +216,10 @@ export default {
       }
       if (path.match(/^\/api\/comments\/(\d+)$/) && req.method === "DELETE") {
         if (!isAdmin(user, env)) return json({ error: "Forbidden" }, 403, C);
-        await env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(parseInt(path.match(/^\/api\/comments\/(\d+)$/)[1])).run();
+        const id = parseInt(path.match(/^\/api\/comments\/(\d+)$/)[1]);
+        const comment = await env.DB.prepare("SELECT poem_id FROM comments WHERE id = ?").bind(id).first();
+        await env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(id).run();
+        if (comment) await env.DB.prepare("UPDATE poems SET comments_count = (SELECT COUNT(*) FROM comments WHERE poem_id = ? AND status = 'approved') WHERE id = ?").bind(comment.poem_id, comment.poem_id).run();
         return json({ ok: true }, 200, C);
       }
 
@@ -270,6 +277,7 @@ export default {
       if (path === "/api/testimonials" && req.method === "POST") {
         const d = await bodyOf(req);
         if (!d.name || !d.message) return json({ error: "Name and message required" }, 400, C);
+        if (!(await rateLimit(env, "testi:" + (req.headers.get("CF-Connecting-IP") || "x"), 3, 3600))) return json({ error: "Too many guestbook submissions. Try again later." }, 429, C);
         await env.DB.prepare("INSERT INTO testimonials (name, message) VALUES (?,?)").bind(String(d.name).slice(0, 100), String(d.message).slice(0, 1000)).run();
         return json({ ok: true, pending: true }, 200, C);
       }
@@ -291,15 +299,21 @@ export default {
       // ===== Premium unlock =====
       if (path === "/api/premium" && req.method === "GET") {
         const { results } = await env.DB.prepare("SELECT * FROM poems WHERE premium = 1 AND status = 'published' ORDER BY published_at DESC").all();
-        const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ?").bind(user.id).all()).results.map((r) => r.poem_id) : [];
+        const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
         return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))) }, 200, C);
       }
       if (path.match(/^\/api\/premium\/(\d+)\/unlock$/) && req.method === "POST") {
         if (!user) return json({ error: "Sign in first" }, 401, C);
         const id = parseInt(path.match(/^\/api\/premium\/(\d+)\/unlock$/)[1]);
+        const poem = await env.DB.prepare("SELECT id FROM poems WHERE id = ? AND premium = 1 AND status = 'published'").bind(id).first();
+        if (!poem) return json({ error: "Premium poem not found" }, 404, C);
         const { payment_ref } = await bodyOf(req);
-        await env.DB.prepare("INSERT OR IGNORE INTO premium_unlocks (poem_id, user_id, payment_ref) VALUES (?,?,?)").bind(id, user.id, String(payment_ref || "manual").slice(0, 80)).run();
-        return json({ ok: true }, 200, C);
+        const reference = String(payment_ref || "").trim().slice(0, 80);
+        if (!reference) return json({ error: "Enter the payment reference before submitting." }, 400, C);
+        const existing = await env.DB.prepare("SELECT payment_ref FROM premium_unlocks WHERE poem_id = ? AND user_id = ?").bind(id, user.id).first();
+        if (existing && !String(existing.payment_ref || "").startsWith("PENDING:")) return json({ ok: true, unlocked: true }, 200, C);
+        if (!existing) await env.DB.prepare("INSERT INTO premium_unlocks (poem_id, user_id, payment_ref) VALUES (?,?,?)").bind(id, user.id, "PENDING:" + reference).run();
+        return json({ ok: true, pending: true }, 200, C);
       }
 
       // ================= ADMIN =================
@@ -366,7 +380,10 @@ export default {
         }
         if (path.match(/^\/api\/admin\/comments\/(\d+)$/) && req.method === "PATCH") {
           const { status } = await bodyOf(req);
-          await env.DB.prepare("UPDATE comments SET status = ? WHERE id = ?").bind(status === "pending" ? "pending" : "approved", parseInt(path.match(/^\/api\/admin\/comments\/(\d+)$/)[1])).run();
+          const id = parseInt(path.match(/^\/api\/admin\/comments\/(\d+)$/)[1]);
+          const comment = await env.DB.prepare("SELECT poem_id FROM comments WHERE id = ?").bind(id).first();
+          await env.DB.prepare("UPDATE comments SET status = ? WHERE id = ?").bind(status === "pending" ? "pending" : "approved", id).run();
+          if (comment) await env.DB.prepare("UPDATE poems SET comments_count = (SELECT COUNT(*) FROM comments WHERE poem_id = ? AND status = 'approved') WHERE id = ?").bind(comment.poem_id, comment.poem_id).run();
           return json({ ok: true }, 200, C);
         }
         if (path === "/api/admin/requests" && req.method === "GET") {
