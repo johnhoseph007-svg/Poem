@@ -38,6 +38,7 @@ async function delPoem(id) {
   await api("/api/admin/poems/" + id, { method: "DELETE" }); toast("Deleted"); poems();
 }
 // ---------- editor ----------
+function editor() { resetEditor(); }
 function bindEditor() {
   qs("#poem-form").onsubmit = async (e) => {
     e.preventDefault();
