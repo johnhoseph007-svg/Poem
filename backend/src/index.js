@@ -264,7 +264,7 @@ export default {
       if (path === "/api/requests" && req.method === "POST") {
         const d = await bodyOf(req);
         if (!d.name || !d.email || !d.topic) return json({ error: "Name, email and topic required" }, 400, C);
-        if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.email))) return json({ error: "Enter a valid email address." }, 400, C);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email))) return json({ error: "Enter a valid email address." }, 400, C);
         if (!(await rateLimit(env, "pr:" + (req.headers.get("CF-Connecting-IP") || "x"), 5, 3600))) return json({ error: "Too many requests" }, 429, C);
         await env.DB.prepare("INSERT INTO poem_requests (name, email, topic, occasion, mood, dedication, message) VALUES (?,?,?,?,?,?,?)")
           .bind(String(d.name).slice(0, 100), String(d.email).slice(0, 120), String(d.topic).slice(0, 200), String(d.occasion || "").slice(0, 120), String(d.mood || "").slice(0, 60), String(d.dedication || "").slice(0, 200), String(d.message || "").slice(0, 2000)).run();
