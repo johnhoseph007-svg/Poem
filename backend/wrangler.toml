@@ -12,9 +12,12 @@ binding = "KV"
 id = "e8a1a700143348938b1ac366bf995474"
 
 [vars]
-ALLOWED_ORIGIN = "*"
+ALLOWED_ORIGIN = "https://poem-4mi.pages.dev"
+SITE_ORIGIN = "https://poem-4mi.pages.dev"
+FILEBASE_BUCKET = "jj-the-one-media"
+FILEBASE_BACKUP_BUCKET = "jj-the-one-backups"
 SITE_NAME = "JJ_THE ONE"
 PUBLIC_AUDIO_BASE = "https://jj-the-one-media.s3.filebase.com/"
 
 [triggers]
-crons = ["0 2 * * *"]
+crons = ["*/5 * * * *", "0 2 * * *"]
