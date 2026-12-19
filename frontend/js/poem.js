@@ -9,7 +9,7 @@ async function init() {
     api("/api/poems/" + POEM.id + "/view", { method: "POST", body: {} }).then(r => { const el = qs("#v-count"); if (el && r.views) el.textContent = "👁 " + r.views; }).catch(() => {});
   } catch (e) { qs("#read-area").innerHTML = `<div class="center" style="padding:120px 24px"><p class="h-serif" style="font-size:34px">The verse you seek is not here.</p><p class="mut mt"><a class="gold" href="catalog.html">← Back to the catalog</a></p></div>`; }
 }
-function render({ poem, myRating, liked, translation }) {
+function render({ poem, myRating, liked, translation, paymentPending }) {
   document.title = poem.title + " — " + SITE_NAME;
   qs("#p-badges").innerHTML = `<span class="badge">${esc(poem.category)}</span>` + (poem.moods || []).map(m => `<span class="badge">${esc(m)}</span>`).join("") + (poem.premium ? '<span class="badge solid">✦ Premium</span>' : "");
   qs("#p-title").textContent = poem.title;
@@ -27,7 +27,7 @@ function render({ poem, myRating, liked, translation }) {
   const interval = setInterval(accountReading, 30000); addEventListener("pagehide", () => { clearInterval(interval); accountReading(); }, { once:true });
   const t = qs("#p-translate");
   if (translation) { t.style.display = ""; t.innerHTML = `<span class="badge solid">Also available in ${esc(translation.lang.toUpperCase())}</span> <a href="#" class="gold" id="swap-lang">Read translation</a>`; qs("#swap-lang").onclick = e => { e.preventDefault(); swapTranslation(translation); }; }
-  if (poem.locked) { renderLock(poem); return; }
+  if (poem.locked) { renderLock(poem, paymentPending); return; }
   const bodyEl = qs("#p-body"); bodyEl.className = "poem-body";
   bodyEl.innerHTML = poem.body.split(/\n\s*\n/).map(s => `<div class="stanza">${esc(s)}</div>`).join("");
   if (poem.audio_url) { qs("#p-audio").style.display = ""; attachPlayer(qs("#p-audio"), poem.audio_url, { autoplay: false }); qs("#audio-note").style.display = ""; }
@@ -69,7 +69,7 @@ function setupRating(my) {
 function setupLike(liked) { const b=qs("#like-btn");b.style.display="";const paint=on=>{b.textContent=(on?"♥":"♡")+" "+POEM.likes_count;b.classList.toggle("on",on);};paint(liked);b.onclick=async()=>{if(!ME?.user){toast("Sign in to like");location.href="auth.html";return;}try{const r=await api(`/api/poems/${POEM.id}/like`,{method:"POST",body:{on:!b.classList.contains("on")}});POEM.likes_count=r.likes;paint(r.liked);}catch(e){toast(e.message);}};}
 async function loadComments(){const {comments}=await api(`/api/poems/${POEM.id}/comments`).catch(()=>({comments:[]}));qs("#cm-list").innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="c-name">${esc(c.author_name)}</span><span class="c-time">${timeAgo(c.created_at)}</span><p>${esc(c.body)}</p></div>`).join(""):'<p class="mut center">No voices yet. Be the first to speak on this poem.</p>';}
 function bindCommentForm(){qs("#cm-form").onsubmit=async e=>{e.preventDefault();if(!ME?.user){toast("Sign in to comment");location.href="auth.html";return;}try{await api(`/api/poems/${POEM.id}/comments`,{method:"POST",body:{body:qs("#cm-text").value}});qs("#cm-text").value="";toast("Your voice has been added ✨");loadComments();}catch(err){toast(err.message);}};}
-function renderLock(poem){
+function renderLock(poem, paymentPending = false){
   qs("#p-audio").style.display="none";qs("#tools").style.display="none";qs("#p-body").innerHTML="";qs("#lock-box").style.display="";
   qs("#lock-price").textContent="$"+((poem.price_cents||500)/100).toFixed(2);
   const pay=qs("#lock-pay");
@@ -78,6 +78,7 @@ function renderLock(poem){
     if(/^https:\/\//i.test(link)){pay.href=link;pay.target="_blank";pay.rel="noopener noreferrer";pay.textContent="Pay via secure link";}
     else{pay.removeAttribute("href");pay.textContent="Payment link not configured";pay.setAttribute("aria-disabled","true");}
   }).catch(()=>{pay.removeAttribute("href");pay.textContent="Payment link unavailable";});
+  if(paymentPending){qs("#lock-unlock").textContent="Payment submitted — awaiting review";qs("#lock-unlock").disabled=true;}
   qs("#lock-unlock").onclick=async()=>{
     if(!ME?.user){location.href="auth.html";return;}
     const ref=prompt("After paying, enter your payment reference. The poet will verify it before access is granted:","");
