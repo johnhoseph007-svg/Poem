@@ -46,8 +46,9 @@ function bindEditor() {
       category: qs("#e-category").value, moods: qs("#e-moods").value.split(",").map((s) => s.trim()).filter(Boolean),
       language: qs("#e-language").value, status: qs("#e-status").value, featured: qs("#e-featured").checked,
       premium: qs("#e-premium").checked, price_cents: Math.round(parseFloat(qs("#e-price").value || "0") * 100),
-      published_at: qs("#e-schedule").value ? qs("#e-schedule").value.replace("T", " ") + ":00" : null,
+      published_at: qs("#e-schedule").value ? new Date(qs("#e-schedule").value).toISOString().replace("T", " ").slice(0, 19) : null,
     };
+    if (body.status === "scheduled" && !body.published_at) { toast("Choose a publish date and time for a scheduled poem."); return; }
     if (UP.cover_url) body.cover_url = UP.cover_url;
     if (UP.audio_url) { body.audio_url = UP.audio_url; body.audio_duration = UP.audio_duration; }
     try {
@@ -62,6 +63,10 @@ function bindEditor() {
 }
 async function uploadFile(file, kind) {
   if (!file) return;
+  const allowed = kind === "audio" ? ["audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/webm"] : ["image/jpeg", "image/png", "image/webp"];
+  const maxBytes = kind === "audio" ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
+  if (!allowed.includes(file.type)) { toast(kind === "audio" ? "Choose an MP3, M4A, AAC, WAV, OGG or WebM audio file." : "Choose a JPG, PNG or WebP cover image."); return; }
+  if (file.size > maxBytes) { toast(kind === "audio" ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller."); return; }
   toast("Uploading " + kind + "…");
   try {
     const { upload_url, public_url } = await api("/api/admin/sign-upload", { method: "POST", body: { kind, filename: file.name, content_type: file.type } });
@@ -86,6 +91,7 @@ function fillEditor(p) {
   qs("#e-body").value = p.body; qs("#e-category").value = p.category; qs("#e-moods").value = (p.moods || []).join(", ");
   qs("#e-language").value = p.language; qs("#e-status").value = p.status; qs("#e-featured").checked = !!p.featured;
   qs("#e-premium").checked = !!p.premium; qs("#e-price").value = (p.price_cents / 100).toFixed(2);
+  qs("#e-schedule").value = p.published_at ? (() => { const d = new Date(String(p.published_at).replace(" ", "T") + "Z"); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); })() : "";
   qs("#e-audio-status").textContent = p.audio_url ? "♪ current audio attached" : "";
   qs("#e-cover-status").innerHTML = p.cover_url ? `<img src="${esc(p.cover_url)}" style="max-height:120px;border-radius:10px;margin-top:8px">` : "";
   qs("#e-heading").textContent = "Edit Poem";
