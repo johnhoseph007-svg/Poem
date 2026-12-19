@@ -69,6 +69,27 @@ function setupRating(my) {
 function setupLike(liked) { const b=qs("#like-btn");b.style.display="";const paint=on=>{b.textContent=(on?"♥":"♡")+" "+POEM.likes_count;b.classList.toggle("on",on);};paint(liked);b.onclick=async()=>{if(!ME?.user){toast("Sign in to like");location.href="auth.html";return;}try{const r=await api(`/api/poems/${POEM.id}/like`,{method:"POST",body:{on:!b.classList.contains("on")}});POEM.likes_count=r.likes;paint(r.liked);}catch(e){toast(e.message);}};}
 async function loadComments(){const {comments}=await api(`/api/poems/${POEM.id}/comments`).catch(()=>({comments:[]}));qs("#cm-list").innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="c-name">${esc(c.author_name)}</span><span class="c-time">${timeAgo(c.created_at)}</span><p>${esc(c.body)}</p></div>`).join(""):'<p class="mut center">No voices yet. Be the first to speak on this poem.</p>';}
 function bindCommentForm(){qs("#cm-form").onsubmit=async e=>{e.preventDefault();if(!ME?.user){toast("Sign in to comment");location.href="auth.html";return;}try{await api(`/api/poems/${POEM.id}/comments`,{method:"POST",body:{body:qs("#cm-text").value}});qs("#cm-text").value="";toast("Your voice has been added ✨");loadComments();}catch(err){toast(err.message);}};}
-function renderLock(poem){qs("#p-audio").style.display="none";qs("#tools").style.display="none";qs("#p-body").innerHTML="";qs("#lock-box").style.display="";qs("#lock-price").textContent="$"+((poem.price_cents||500)/100).toFixed(2);qs("#lock-unlock").onclick=async()=>{if(!ME?.user){location.href="auth.html";return;}const ref=prompt("After paying via the link below, paste the payment reference (or your name) to unlock:","");if(ref===null)return;try{await api(`/api/premium/${poem.id}/unlock`,{method:"POST",body:{payment_ref:ref}});toast("Unlocked ✨ Enjoy the poem.");location.reload();}catch(e){toast(e.message);}};qs("#lock-pay").href=PAY_LINKS.commission||PAY_LINKS.donate||"#";}
+function renderLock(poem){
+  qs("#p-audio").style.display="none";qs("#tools").style.display="none";qs("#p-body").innerHTML="";qs("#lock-box").style.display="";
+  qs("#lock-price").textContent="$"+((poem.price_cents||500)/100).toFixed(2);
+  const pay=qs("#lock-pay");
+  api("/api/site-settings").then(({settings})=>{
+    const link=settings?.premium_link||"";
+    if(/^https:\/\//i.test(link)){pay.href=link;pay.target="_blank";pay.rel="noopener noreferrer";pay.textContent="Pay via secure link";}
+    else{pay.removeAttribute("href");pay.textContent="Payment link not configured";pay.setAttribute("aria-disabled","true");}
+  }).catch(()=>{pay.removeAttribute("href");pay.textContent="Payment link unavailable";});
+  qs("#lock-unlock").onclick=async()=>{
+    if(!ME?.user){location.href="auth.html";return;}
+    const ref=prompt("After paying, enter your payment reference. The poet will verify it before access is granted:","");
+    if(ref===null)return;
+    try{
+      const result=await api(`/api/premium/${poem.id}/unlock`,{method:"POST",body:{payment_ref:ref}});
+      if(result.unlocked){toast("This poem is already unlocked.");location.reload();return;}
+      toast("Payment reference submitted. Access will be enabled after the poet verifies it.");
+      qs("#lock-unlock").textContent="Payment submitted — awaiting review";
+      qs("#lock-unlock").disabled=true;
+    }catch(e){toast(e.message);}
+  };
+}
 document.addEventListener("DOMContentLoaded",bindCommentForm);
 function runAutoFlow(){cancelAnimationFrame(AUTO_FRAME);const step=()=>{if(!AUTO)return;window.scrollBy(0,AUTO_SPEED*.35);AUTO_FRAME=requestAnimationFrame(step);};AUTO_FRAME=requestAnimationFrame(step);}
