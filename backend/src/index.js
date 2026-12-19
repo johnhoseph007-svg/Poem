@@ -85,6 +85,7 @@ export default {
       if (path === "/api/auth/request" && req.method === "POST") {
         const { email } = await bodyOf(req);
         if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Valid email required" }, 400, C);
+        if (!env.EMAIL_API_KEY) return json({ error: "Sign-in email is not configured yet. Add the EMAIL_API_KEY secret to the Worker to enable secure sign-in." }, 503, C);
         if (!(await rateLimit(env, "auth:" + email, 5, 900))) return json({ error: "Too many attempts. Try later." }, 429, C);
         const code = uuid().slice(0, 24);
         const expires = new Date(Date.now() + 15 * 60e3).toISOString().replace("T", " ").slice(0, 19);
