@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   load(true);
 });
 async function load(reset = true) {
-  if (LOADING) return;
+  if (LOADING && !reset) return;
   LOADING = true;
   const requestId = ++REQUEST_ID;
   if (reset) { PAGE = 1; qs("#grid").innerHTML = `<p class="mut center">Searching the verses…</p>`; }
@@ -45,7 +45,7 @@ async function load(reset = true) {
     qs("#load-more").hidden = shown >= TOTAL || poems.length < 24;
     if (!TOTAL) qs("#count").textContent = "0 poems";
   } catch (e) {
-    if (requestId === REQUEST_ID) qs("#grid").innerHTML = `<p class="center mut">${esc(e.message)}</p>`;
+    if (requestId === REQUEST_ID) { if (!reset) PAGE = Math.max(1, PAGE - 1); qs("#grid").innerHTML = `<p class="center mut">${esc(e.message)}</p>`; }
   } finally {
     if (requestId === REQUEST_ID) LOADING = false;
   }
