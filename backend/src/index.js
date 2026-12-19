@@ -382,6 +382,7 @@ export default {
           const status = ["draft", "scheduled", "published", "archived"].includes(d.status) ? d.status : "draft";
           if (!title || !body) return json({ error: "A title and poem body are required." }, 400, C);
           if (status === "scheduled" && !d.published_at) return json({ error: "Choose a publish date for scheduled poems." }, 400, C);
+          const slug = (d.slug || title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "poem-" + uuid().slice(0, 6);
           const readSec = body ? Math.max(15, Math.round(body.split(/\s+/).length / 2.5)) : undefined;
           const existing = await env.DB.prepare("SELECT status, published_at FROM poems WHERE id = ?").bind(parseInt(admPoem[1])).first();
           if (!existing) return json({ error: "Poem not found." }, 404, C);
