@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   const nav = qs(".nav-links"); if (nav && !qs('[href="library.html"]', nav)) nav.insertAdjacentHTML("beforeend", '<a href="library.html">My Library</a>');
-  const meA = qs("#nav-auth"); if (meA) api("/api/me").then(({ user }) => { meA.textContent = user ? (user.admin ? "Studio" : "Account") : "Sign in"; meA.href = user ? (user.admin ? "admin.html" : "account.html") : "auth.html"; }).catch(() => {});
+  const authLinks = [qs("#nav-auth"), qs("#home-auth")].filter(Boolean); if (authLinks.length) api("/api/me").then(({ user }) => { authLinks.forEach(link => { link.textContent = user ? (user.admin ? "Studio" : "Account") : "Sign in"; link.href = user ? (user.admin ? "admin.html" : "account.html") : "auth.html"; }); }).catch(() => {});
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 });
 function setTheme(t) { document.body.classList.remove("theme-light", "theme-sepia", "theme-contrast"); if (t !== "dark") document.body.classList.add("theme-" + t); localStorage.setItem("jj-theme", t); }
