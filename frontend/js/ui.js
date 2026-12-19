@@ -44,7 +44,35 @@ window.addEventListener("beforeinstallprompt", event => { event.preventDefault()
 document.addEventListener("DOMContentLoaded", () => {
   const saved = localStorage.getItem("jj-theme") || "dark"; if (saved !== "dark") document.body.classList.add("theme-" + saved);
   const manifestLink = document.createElement('link'); manifestLink.rel = 'manifest'; manifestLink.href = 'manifest.webmanifest'; if (!document.querySelector('link[rel=manifest]')) document.head.appendChild(manifestLink);
-  const b = qs(".burger"); if (b) b.onclick = () => qs(".nav-links").classList.toggle("open");
+  // Mobile navigation: bind defensively on every page and keep its state accessible.
+  const burger = document.querySelector(".burger");
+  const navLinks = document.querySelector(".nav-links");
+  if (burger && navLinks) {
+    burger.type = "button";
+    burger.setAttribute("aria-label", "Open navigation menu");
+    burger.setAttribute("aria-expanded", "false");
+    const closeMenu = () => {
+      navLinks.classList.remove("open");
+      burger.setAttribute("aria-expanded", "false");
+      burger.setAttribute("aria-label", "Open navigation menu");
+    };
+    burger.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const isOpen = navLinks.classList.toggle("open");
+      burger.setAttribute("aria-expanded", String(isOpen));
+      burger.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    });
+    navLinks.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeMenu();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMenu();
+    });
+    document.addEventListener("click", (event) => {
+      if (!navLinks.contains(event.target) && !burger.contains(event.target)) closeMenu();
+    });
+  }
   const pg = location.pathname.split("/").pop() || "index.html"; qsa(".nav-links a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === pg));
   const nav = qs(".nav-links"); if (nav && !qs('[href="library.html"]', nav)) nav.insertAdjacentHTML("beforeend", '<a href="library.html">My Library</a>');
   const meA = qs("#nav-auth"); if (meA) api("/api/me").then(({ user }) => { meA.textContent = user ? (user.admin ? "Studio" : "Account") : "Sign in"; meA.href = user ? (user.admin ? "admin.html" : "account.html") : "auth.html"; }).catch(() => {});
