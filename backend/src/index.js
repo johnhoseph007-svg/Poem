@@ -255,7 +255,7 @@ export default {
       if (path === "/api/newsletter" && req.method === "POST") {
         const { email } = await bodyOf(req);
         if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Valid email required" }, 400, C);
-        if (!(await rateLimit(env, "nl:" + email, 3, 3600))) return json({ error: "Too many attempts" }, 429, C);
+        if (!(await rateLimit(env, "nl:" + (req.headers.get("CF-Connecting-IP") || "x"), 8, 3600))) return json({ error: "Too many newsletter signups from this connection. Try again later." }, 429, C);
         await env.DB.prepare("INSERT OR IGNORE INTO newsletter (email) VALUES (?)").bind(email.toLowerCase()).run();
         return json({ ok: true }, 200, C);
       }
@@ -264,6 +264,7 @@ export default {
       if (path === "/api/requests" && req.method === "POST") {
         const d = await bodyOf(req);
         if (!d.name || !d.email || !d.topic) return json({ error: "Name, email and topic required" }, 400, C);
+        if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.email))) return json({ error: "Enter a valid email address." }, 400, C);
         if (!(await rateLimit(env, "pr:" + (req.headers.get("CF-Connecting-IP") || "x"), 5, 3600))) return json({ error: "Too many requests" }, 429, C);
         await env.DB.prepare("INSERT INTO poem_requests (name, email, topic, occasion, mood, dedication, message) VALUES (?,?,?,?,?,?,?)")
           .bind(String(d.name).slice(0, 100), String(d.email).slice(0, 120), String(d.topic).slice(0, 200), String(d.occasion || "").slice(0, 120), String(d.mood || "").slice(0, 60), String(d.dedication || "").slice(0, 200), String(d.message || "").slice(0, 2000)).run();
@@ -313,7 +314,8 @@ export default {
         if (!reference) return json({ error: "Enter the payment reference before submitting." }, 400, C);
         const existing = await env.DB.prepare("SELECT payment_ref FROM premium_unlocks WHERE poem_id = ? AND user_id = ?").bind(id, user.id).first();
         if (existing && !String(existing.payment_ref || "").startsWith("PENDING:")) return json({ ok: true, unlocked: true }, 200, C);
-        if (!existing) await env.DB.prepare("INSERT INTO premium_unlocks (poem_id, user_id, payment_ref) VALUES (?,?,?)").bind(id, user.id, "PENDING:" + reference).run();
+        if (existing) await env.DB.prepare("UPDATE premium_unlocks SET payment_ref = ? WHERE poem_id = ? AND user_id = ? AND payment_ref LIKE 'PENDING:%'").bind("PENDING:" + reference, id, user.id).run();
+        else await env.DB.prepare("INSERT INTO premium_unlocks (poem_id, user_id, payment_ref) VALUES (?,?,?)").bind(id, user.id, "PENDING:" + reference).run();
         return json({ ok: true, pending: true }, 200, C);
       }
 
