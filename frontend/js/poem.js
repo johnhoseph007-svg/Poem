@@ -78,7 +78,7 @@ function renderLock(poem, paymentPending = false){
     if(/^https:\/\//i.test(link)){pay.href=link;pay.target="_blank";pay.rel="noopener noreferrer";pay.textContent="Pay via secure link";}
     else{pay.removeAttribute("href");pay.textContent="Payment link not configured";pay.setAttribute("aria-disabled","true");}
   }).catch(()=>{pay.removeAttribute("href");pay.textContent="Payment link unavailable";});
-  if(paymentPending){qs("#lock-unlock").textContent="Payment submitted — awaiting review";qs("#lock-unlock").disabled=true;}
+  if(paymentPending){qs("#lock-unlock").textContent="Update payment reference";}
   qs("#lock-unlock").onclick=async()=>{
     if(!ME?.user){location.href="auth.html";return;}
     const ref=prompt("After paying, enter your payment reference. The poet will verify it before access is granted:","");
@@ -87,8 +87,7 @@ function renderLock(poem, paymentPending = false){
       const result=await api(`/api/premium/${poem.id}/unlock`,{method:"POST",body:{payment_ref:ref}});
       if(result.unlocked){toast("This poem is already unlocked.");location.reload();return;}
       toast("Payment reference submitted. Access will be enabled after the poet verifies it.");
-      qs("#lock-unlock").textContent="Payment submitted — awaiting review";
-      qs("#lock-unlock").disabled=true;
+      qs("#lock-unlock").textContent="Update payment reference";
     }catch(e){toast(e.message);}
   };
 }
