@@ -20,12 +20,13 @@
 </section>
 <section class="container" style="max-width:640px;padding-bottom:90px">
 <div class="form-card">
-<form action="mailto:hello@jjtheone.xyz" method="post" enctype="text/plain">
-<label>Your email</label><input type="email" name="email" required>
-<label>Message</label><textarea name="message" rows="6" required></textarea>
+<form id="contact-form">
+<label>Your name</label><input id="contact-name" required maxlength="100">
+<label>Your email</label><input id="contact-email" type="email" required maxlength="120">
+<label>Message</label><textarea id="contact-message" rows="6" required maxlength="2000"></textarea>
 <div class="mt"><button class="btn btn-gold" type="submit">Send message</button></div>
 </form>
-<p class="mut mt" style="font-size:12px">For business & commissions, also see the <a class="gold" href="commissions.html">commissions page</a>.</p>
+<p class="mut mt" style="font-size:12px">Your message is delivered to the poet’s private Studio → Requests inbox. For custom poem orders, see the <a class="gold" href="commissions.html">commissions page</a>.</p>
 </div>
 </section>
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/ui.js"></script></body></html>
