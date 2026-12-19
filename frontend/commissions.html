@@ -20,7 +20,7 @@
 </section>
 <section class="container" style="max-width:720px;padding-bottom:90px">
 <div class="form-card">
-<div class="badges mb"><span class="badge solid">From $25</span><span class="badge">Delivered in 3–5 days</span><span class="badge">With optional instrumental</span></div>
+<div class="badges mb"><span class="badge solid" id="commission-price">From $25</span><span class="badge">Delivered in 3–5 days</span><span class="badge">With optional instrumental</span></div>
 <form id="comm-form">
 <label>What's the occasion? *</label><input id="c-occasion" required maxlength="150" placeholder="Wedding, birthday, memorial, apology…">
 <label>Tell the story *</label><textarea id="c-details" required rows="5" placeholder="Names, memories, inside jokes, the feeling you want it to carry…"></textarea>
@@ -36,6 +36,7 @@
 <script src="js/config.js"></script><script src="js/api.js"></script><script src="js/ui.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  api("/api/site-settings").then(({settings}) => { if (settings?.commission_price) qs("#commission-price").textContent = settings.commission_price; }).catch(() => {});
   qs("#comm-form").onsubmit = async (e) => { e.preventDefault();
     try { await api("/api/commissions", { method: "POST", body: { occasion: qs("#c-occasion").value, details: qs("#c-details").value, budget: qs("#c-budget").value, deadline: qs("#c-deadline").value } });
       toast("Commission received ✨ We'll be in touch."); e.target.reset(); }
