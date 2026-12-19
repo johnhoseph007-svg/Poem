@@ -1,11 +1,11 @@
-// ============ CONFIGURE THESE AFTER DEPLOYMENT ============
-const API_URL = "https://jj-the-one-api.YOUR-SUBDOMAIN.workers.dev";  // your Cloudflare Worker URL
+// ============ JJ_THE ONE — PRODUCTION CONFIGURATION ============
+const API_URL = "https://jj-the-one-api.johnhoseph007.workers.dev";
 const SITE_NAME = "JJ_THE ONE";
-const SITE_URL = "https://YOUR-PAGES-SUBDOMAIN.pages.dev";            // your Pages URL
+const SITE_URL = "https://poem-4mi.pages.dev";
 
-// Payment links (create free accounts and paste your links - can stay empty for now)
+// Keep payment links empty until real, verified payment URLs are configured.
 const PAY_LINKS = {
-  donate: "https://www.buymeacoffee.com/YOUR-USERNAME",     // or ko-fi / PayPal.Me / M-Pesa link
-  commission: "https://www.buymeacoffee.com/YOUR-USERNAME?amount=25",
+  donate: "",
+  commission: "",
 };
-// ==========================================================
+// ==============================================================
