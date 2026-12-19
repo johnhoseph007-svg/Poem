@@ -29,4 +29,21 @@
 <p class="mut mt" style="font-size:12px">Your message is delivered to the poet’s private Studio → Requests inbox. For custom poem orders, see the <a class="gold" href="commissions.html">commissions page</a>.</p>
 </div>
 </section>
-<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/ui.js"></script></body></html>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/ui.js"></script><script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = qs("#contact-form");
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    try {
+      await api("/api/requests", { method: "POST", body: {
+        name: qs("#contact-name").value,
+        email: qs("#contact-email").value,
+        topic: "General contact message",
+        message: qs("#contact-message").value
+      }});
+      toast("Message sent to the poet ✨");
+      form.reset();
+    } catch (error) { toast(error.message); }
+  };
+});
+</script></body></html>
