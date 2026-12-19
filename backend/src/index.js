@@ -172,16 +172,18 @@ export default {
       if (slugMatch && req.method === "GET") {
         const p = await env.DB.prepare("SELECT * FROM poems WHERE (slug = ? OR id = ?) AND status = 'published'").bind(slugMatch[1], parseInt(slugMatch[1]) || 0).first();
         if (!p) return json({ error: "Poem not found" }, 404, C);
-        let unlocked = !p.premium;
+        let unlocked = !p.premium, paymentPending = false;
         let myRating = null, liked = false;
         if (user) {
-          unlocked = unlocked || !!(await env.DB.prepare("SELECT id FROM premium_unlocks WHERE poem_id = ? AND user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(p.id, user.id).first());
+          const premiumRecord = await env.DB.prepare("SELECT payment_ref FROM premium_unlocks WHERE poem_id = ? AND user_id = ?").bind(p.id, user.id).first();
+          unlocked = unlocked || !!(premiumRecord && !String(premiumRecord.payment_ref || "").startsWith("PENDING:"));
+          paymentPending = !!(premiumRecord && String(premiumRecord.payment_ref || "").startsWith("PENDING:"));
           myRating = (await env.DB.prepare("SELECT stars, review FROM ratings WHERE poem_id = ? AND user_id = ?").bind(p.id, user.id).first()) || null;
           liked = !!(await env.DB.prepare("SELECT 1 AS x FROM likes WHERE poem_id = ? AND user_id = ?").bind(p.id, user.id).first());
         }
         const translation = (url.searchParams.get("lang") && url.searchParams.get("lang") !== p.language)
           ? await env.DB.prepare("SELECT lang, title, body FROM poem_translations WHERE poem_id = ? AND lang = ?").bind(p.id, url.searchParams.get("lang")).first() : null;
-        return json({ poem: poemPublic(p, user?.id, unlocked), myRating, liked, translation }, 200, C);
+        return json({ poem: poemPublic(p, user?.id, unlocked), myRating, liked, translation, paymentPending }, 200, C);
       }
       if (path.match(/^\/api\/poems\/(\d+)\/view$/) && req.method === "POST") {
         const id = parseInt(path.match(/^\/api\/poems\/(\d+)\/view$/)[1]);
