@@ -58,6 +58,37 @@ export async function presignPut(env, key, contentType, expiresSec = 900) {
   return `https://${host}${objectPath(key)}?${sortedQ}&X-Amz-Signature=${signature}`;
 }
 
+
+
+// AWS Signature Version 4 presigner for private-object browser reads.
+export async function presignGet(env, key, expiresSec = 3600) {
+  const { accessKey, secretKey } = credentials(env);
+  const bucket = env.FILEBASE_BUCKET || DEFAULT_MEDIA_BUCKET;
+  const host = bucketHost(bucket);
+  const region = "auto", service = "s3";
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  const dateStamp = amzDate.slice(0, 8);
+  const credential = `${accessKey}/${dateStamp}/${region}/${service}/aws4_request`;
+  const query = {
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": credential,
+    "X-Amz-Date": amzDate,
+    "X-Amz-Expires": String(expiresSec),
+    "X-Amz-SignedHeaders": "host",
+  };
+  const sortedQ = Object.keys(query).sort().map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(query[k])}`).join("&");
+  const canonicalHeaders = `host:${host}\\n`;
+  const canonicalRequest = ["GET", objectPath(key), sortedQ, canonicalHeaders, "host", "UNSIGNED-PAYLOAD"].join("\\n");
+  const canonicalHash = await sha256Hex(canonicalRequest);
+  const scope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, canonicalHash].join("\\n");
+  let signingKey = await crypto.subtle.importKey("raw", new TextEncoder().encode("AWS4" + secretKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  for (const part of [dateStamp, region, service, "aws4_request"]) signingKey = await hmacSha256(signingKey, part);
+  const signature = await hmacSha256(signingKey, stringToSign, true);
+  return `https://${host}${objectPath(key)}?${sortedQ}&X-Amz-Signature=${signature}`;
+}
+
 // Server-side PUT for daily backups. The media bucket is public-read, so encrypt
 // backup contents with a key derived from FILEBASE_SECRET before uploading.
 async function encryptBackup(secret, plaintext) {
