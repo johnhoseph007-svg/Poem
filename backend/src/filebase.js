@@ -1,6 +1,6 @@
 // Filebase S3-compatible client. Media and encrypted database backups share one bucket.
 const DEFAULT_MEDIA_BUCKET = "jj-the-one-media";
-const ENDPOINT_SUFFIX = ".s3.filebase.com";
+const ENDPOINT_SUFFIX = ".s3.filebase.io";
 
 function hmacSha256(keyBytes, msg, enc) {
   const key = keyBytes instanceof ArrayBuffer
@@ -34,7 +34,7 @@ export async function presignPut(env, key, contentType, expiresSec = 900) {
   const { accessKey, secretKey } = credentials(env);
   const bucket = env.FILEBASE_BUCKET || DEFAULT_MEDIA_BUCKET;
   const host = bucketHost(bucket);
-  const region = "us-east-1", service = "s3";
+  const region = "auto", service = "s3";
   const now = new Date();
   const amzDate = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const dateStamp = amzDate.slice(0, 8);
@@ -83,7 +83,7 @@ export async function putObject(env, key, body) {
   const host = bucketHost(bucket);
   const contentType = "application/octet-stream";
   body = await encryptBackup(secretKey, body);
-  const region = "us-east-1", service = "s3";
+  const region = "auto", service = "s3";
   const now = new Date();
   const amzDate = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const dateStamp = amzDate.slice(0, 8);
