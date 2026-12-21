@@ -1,4 +1,4 @@
-// Filebase S3-compatible client. Public media and private backups use separate buckets.
+// Filebase S3-compatible client. Media and encrypted database backups share one bucket.
 const DEFAULT_MEDIA_BUCKET = "jj-the-one-media";
 const ENDPOINT_SUFFIX = ".s3.filebase.com";
 
@@ -58,12 +58,31 @@ export async function presignPut(env, key, contentType, expiresSec = 900) {
   return `https://${host}${objectPath(key)}?${sortedQ}&X-Amz-Signature=${signature}`;
 }
 
-// Server-side PUT for private daily database backups.
-export async function putObject(env, key, body, contentType = "application/json") {
+// Server-side PUT for daily backups. The media bucket is public-read, so encrypt
+// backup contents with a key derived from FILEBASE_SECRET before uploading.
+async function encryptBackup(secret, plaintext) {
+  const rawKey = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(plaintext)
+  ));
+  const packed = new Uint8Array(iv.length + ciphertext.length);
+  packed.set(iv, 0);
+  packed.set(ciphertext, iv.length);
+  let binary = "";
+  for (let i = 0; i < packed.length; i += 0x8000) binary += String.fromCharCode(...packed.subarray(i, i + 0x8000));
+  return "JJTB1:" + btoa(binary);
+}
+
+export async function putObject(env, key, body) {
   const { accessKey, secretKey } = credentials(env);
-  const bucket = env.FILEBASE_BACKUP_BUCKET;
-  if (!bucket) throw new Error("Daily backup is disabled until a separate private FILEBASE_BACKUP_BUCKET is configured.");
+  const bucket = env.FILEBASE_BUCKET || DEFAULT_MEDIA_BUCKET;
   const host = bucketHost(bucket);
+  const contentType = "application/octet-stream";
+  body = await encryptBackup(secretKey, body);
   const region = "us-east-1", service = "s3";
   const now = new Date();
   const amzDate = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
