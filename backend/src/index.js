@@ -64,8 +64,8 @@ function mediaPublicUrl(value, env) {
     const parsed = new URL(value);
     const bucket = env.FILEBASE_BUCKET || "jj-the-one-media";
     if (parsed.hostname !== bucket + ".s3.filebase.io" && parsed.hostname !== bucket + ".s3.filebase.com") return value;
-    const key = decodeURIComponent(parsed.pathname.replace(/^\\//, ""));
-    if (!/^(covers|audio)\\/[a-f0-9]{32}\\.[a-z0-9]{1,8}$/i.test(key)) return value;
+    const key = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+    if (!/^(covers|audio)\/[a-f0-9]{32}\.[a-z0-9]{1,8}$/i.test(key)) return value;
     return "/api/media/" + key.split("/").map(encodeURIComponent).join("/");
   } catch { return value; }
 }
@@ -96,7 +96,7 @@ export default {
         let key;
         try { key = path.slice("/api/media/".length).split("/").map(decodeURIComponent).join("/"); }
         catch { return json({ error: "Invalid media path." }, 400, C); }
-        if (!/^(covers|audio)\\/[a-f0-9]{32}\\.[a-z0-9]{1,8}$/i.test(key)) return json({ error: "Media file not found." }, 404, C);
+        if (!/^(covers|audio)\/[a-f0-9]{32}\.[a-z0-9]{1,8}$/i.test(key)) return json({ error: "Media file not found." }, 404, C);
         const signedUrl = await presignGet(env, key, 3600);
         return new Response(null, { status: 302, headers: { Location: signedUrl, "Cache-Control": "private, no-store" } });
       }
