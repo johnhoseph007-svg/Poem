@@ -31,8 +31,8 @@ function render({ poem, myRating, liked, translation, paymentPending }) {
   const bodyEl = qs("#p-body"); bodyEl.className = "poem-body";
   bodyEl.innerHTML = poem.body.split(/\n\s*\n/).map(s => `<div class="stanza">${esc(s)}</div>`).join("");
   if (poem.audio_url) { qs("#p-audio").style.display = ""; attachPlayer(qs("#p-audio"), poem.audio_url, { autoplay: false }); qs("#audio-note").style.display = ""; }
-  setupReveal(); setupTools(); setupProgress(); setupRating(myRating); setupLike(liked); loadComments();
-  qs("#p-share").innerHTML = shareRow(poem.slug, poem.title); qs("#end-title").textContent = poem.title; qs("#p-comments").style.display = "";
+  setupReveal(); setupTools(); setupProgress(); setupRating(myRating); setupLike(liked); setupPoemActions(); loadComments();
+  qs("#end-title").textContent = poem.title; qs("#p-comments").style.display = "";
 }
 function swapTranslation(tr) { const bodyEl = qs("#p-body"); bodyEl.innerHTML = tr.body.split(/\n\s*\n/).map(s => `<div class="stanza">${esc(s)}</div>`).join(""); qs("#p-title").textContent = tr.title; bodyEl.classList.remove("no-reveal"); setupReveal(); }
 function setupReveal() {
@@ -71,7 +71,31 @@ function setupRating(my) {
   qs("#rate-stars").onmouseleave=()=>paint(my?my.stars:0);
   qs("#rate-btn").onclick=async()=>{if(!ME?.user){toast("Sign in to rate");location.href="auth.html";return;}const n=stars.filter(s=>s.style.color==="var(--gold)").length||5;try{await api(`/api/poems/${POEM.id}/rate`,{method:"POST",body:{stars:n,review:qs("#rate-review").value}});toast("Rating saved ✨");}catch(e){toast(e.message);}};
 }
-function setupLike(liked) { const b=qs("#like-btn");b.style.display="";const paint=on=>{b.textContent=(on?"♥":"♡")+" "+POEM.likes_count;b.classList.toggle("on",on);};paint(liked);b.onclick=async()=>{if(!ME?.user){toast("Sign in to like");location.href="auth.html";return;}try{const r=await api(`/api/poems/${POEM.id}/like`,{method:"POST",body:{on:!b.classList.contains("on")}});POEM.likes_count=r.likes;paint(r.liked);}catch(e){toast(e.message);}};}
+
+function setupPoemActions() {
+  const share = qs("#rail-share"), follow = qs("#rail-follow");
+  if (share) share.onclick = () => sharePoem(POEM.title, POEM.slug);
+  if (follow) {
+    const key = "jj-following-poet";
+    const paint = on => { follow.classList.toggle("is-following", on); follow.querySelector(".poem-action-icon").textContent = on ? "✓" : "+"; follow.querySelector(".poem-action-label").textContent = on ? "Following" : "Follow"; };
+    paint(localStorage.getItem(key) === "yes");
+    follow.onclick = async () => {
+      let email = ME?.user?.email || "";
+      if (!email) email = (prompt("Enter your email to follow JJ_THE ONE and receive new poem updates:") || "").trim();
+      if (!email) return;
+      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) { toast("Please enter a valid email address."); return; }
+      follow.disabled = true;
+      try {
+        await api("/api/newsletter", { method: "POST", body: { email } });
+        localStorage.setItem(key, "yes"); paint(true);
+        toast("You're following JJ_THE ONE ✨ New poem updates will use the existing newsletter list.");
+      } catch (error) { toast(error.message || "Could not follow right now."); }
+      finally { follow.disabled = false; }
+    };
+  }
+}
+
+function setupLike(liked) { const b=qs("#like-btn");b.style.display="";const paint=on=>{b.querySelector(".poem-action-icon").textContent=on?"♥":"♡";b.querySelector(".poem-action-label").textContent=String(POEM.likes_count || 0);b.classList.toggle("on",on);};paint(liked);b.onclick=async()=>{if(!ME?.user){toast("Sign in to like");location.href="auth.html";return;}try{const r=await api(`/api/poems/${POEM.id}/like`,{method:"POST",body:{on:!b.classList.contains("on")}});POEM.likes_count=r.likes;paint(r.liked);}catch(e){toast(e.message);}};}
 async function loadComments(){const {comments}=await api(`/api/poems/${POEM.id}/comments`).catch(()=>({comments:[]}));qs("#cm-list").innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="c-name">${esc(c.author_name)}</span><span class="c-time">${timeAgo(c.created_at)}</span><p>${esc(c.body)}</p></div>`).join(""):'<p class="mut center">No voices yet. Be the first to speak on this poem.</p>';}
 function bindCommentForm(){qs("#cm-form").onsubmit=async e=>{e.preventDefault();if(!ME?.user){toast("Sign in to comment");location.href="auth.html";return;}try{await api(`/api/poems/${POEM.id}/comments`,{method:"POST",body:{body:qs("#cm-text").value}});qs("#cm-text").value="";toast("Your voice has been added ✨");loadComments();}catch(err){toast(err.message);}};}
 function renderLock(poem, paymentPending = false){
