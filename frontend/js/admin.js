@@ -56,7 +56,9 @@ function bindEditor() {
       if (EDIT_ID) { await api("/api/admin/poems/" + EDIT_ID, { method: "PUT", body }); toast("Poem updated ✨"); }
       else { const r = await api("/api/admin/poems", { method: "POST", body }); toast("Poem published ✨"); }
       resetEditor(); show("poems");
-    } catch (err) { toast(err.message); }
+    } catch (err) {
+      toast("SAVE ERROR: Upload may have succeeded, but the poem details could not be saved. " + err.message);
+    }
   };
   qs("#e-audio-file").onchange = (e) => uploadFile(e.target.files[0], "audio");
   qs("#e-cover-file").onchange = (e) => uploadFile(e.target.files[0], "cover");
@@ -69,21 +71,41 @@ async function uploadFile(file, kind) {
   if (!allowed.includes(file.type)) { toast(kind === "audio" ? "Choose an MP3, M4A, AAC, WAV, OGG or WebM audio file." : "Choose a JPG, PNG or WebP cover image."); return; }
   if (file.size > maxBytes) { toast(kind === "audio" ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller."); return; }
   toast("Uploading " + kind + "…");
+  let signed;
   try {
-    const { upload_url, public_url } = await api("/api/admin/sign-upload", { method: "POST", body: { kind, filename: file.name, content_type: file.type } });
-    const res = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-    if (!res.ok) throw new Error("Upload failed (" + res.status + ")");
-    if (kind === "audio") {
-      UP.audio_url = public_url;
-      const a = new Audio(); a.preload = "metadata"; a.src = public_url;
-      a.onloadedmetadata = () => { UP.audio_duration = Math.round(a.duration); qs("#e-audio-status").textContent = "♪ " + file.name + " (" + fmtTime(a.duration) + ") — attached ✔"; };
-      qs("#e-audio-status").textContent = "♪ " + file.name + " — attached ✔";
-    } else {
-      UP.cover_url = public_url;
-      qs("#e-cover-status").innerHTML = `<img src="${public_url}" style="max-height:120px;border-radius:10px;margin-top:8px">`;
-    }
-    toast("Uploaded ✔");
-  } catch (err) { toast(err.message); }
+    signed = await api("/api/admin/sign-upload", { method: "POST", body: { kind, filename: file.name, content_type: file.type } });
+  } catch (err) {
+    toast("BACKEND ERROR: The server could not provide an upload link. " + err.message);
+    return;
+  }
+  let res;
+  try {
+    res = await fetch(signed.upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+  } catch (err) {
+    toast("FILEBASE ERROR: The upload link was received, but the browser could not reach Filebase. This may be a Filebase CORS or network issue. " + err.message);
+    return;
+  }
+  if (!res.ok) {
+    let detail = "";
+    try { detail = (await res.text()).slice(0, 180); } catch {}
+    toast("FILEBASE ERROR: Filebase rejected the upload (HTTP " + res.status + "). " + detail);
+    return;
+  }
+  const { public_url } = signed;
+  if (!public_url) {
+    toast("BACKEND ERROR: The server returned an upload link but no public file URL.");
+    return;
+  }
+  if (kind === "audio") {
+    UP.audio_url = public_url;
+    const a = new Audio(); a.preload = "metadata"; a.src = public_url;
+    a.onloadedmetadata = () => { UP.audio_duration = Math.round(a.duration); qs("#e-audio-status").textContent = "♪ " + file.name + " (" + fmtTime(a.duration) + ") — attached ✔"; };
+    qs("#e-audio-status").textContent = "♪ " + file.name + " — attached ✔";
+  } else {
+    UP.cover_url = public_url;
+    qs("#e-cover-status").innerHTML = `<img src="${public_url}" style="max-height:120px;border-radius:10px;margin-top:8px">`;
+  }
+  toast("FILEBASE SUCCESS: File uploaded. Now save the poem to store its URL.");
 }
 function fillEditor(p) {
   EDIT_ID = p.id;
