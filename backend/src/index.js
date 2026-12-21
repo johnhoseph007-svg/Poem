@@ -399,20 +399,34 @@ export default {
           await env.DB.prepare("DELETE FROM poems WHERE id = ?").bind(parseInt(admPoem[1])).run();
           return json({ ok: true }, 200, C);
         }
-        if (path.match(/^\/api\/admin\/sign-upload$/) && req.method === "POST") {
-          const d = await bodyOf(req);
-          const kind = d.kind === "audio" ? "audio" : "covers";
-          const contentType = String(d.content_type || "").toLowerCase();
+        if (path === "/api/admin/upload-media" && req.method === "POST") {
+          let form;
+          try { form = await req.formData(); } catch { return json({ error: "Could not read the uploaded file form." }, 400, C); }
+          const file = form.get("file");
+          const kind = form.get("kind") === "audio" ? "audio" : "covers";
+          if (!file || typeof file.arrayBuffer !== "function") return json({ error: "Choose a file to upload." }, 400, C);
+          const contentType = String(file.type || "").toLowerCase();
           const allowed = kind === "audio"
             ? ["audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/webm"]
             : ["image/jpeg", "image/png", "image/webp"];
           if (!allowed.includes(contentType)) return json({ error: "Unsupported media type." }, 400, C);
+          const maxBytes = kind === "audio" ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
+          if (file.size > maxBytes) return json({ error: kind === "audio" ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller." }, 413, C);
           if (!env.FILEBASE_KEY || !env.FILEBASE_SECRET) return json({ error: "Media storage is not configured yet. Add the Filebase credentials to the Worker secrets." }, 503, C);
-          const ext = String(d.filename || "file").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+          const ext = String(file.name || "file").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
           const key = `${kind}/${uuid()}.${ext}`;
-          const signed = await presignPut(env, key, contentType);
+          try {
+            const signed = await presignPut(env, key, contentType);
+            const upload = await fetch(signed, { method: "PUT", headers: { "Content-Type": contentType }, body: await file.arrayBuffer() });
+            if (!upload.ok) {
+              const detail = (await upload.text()).slice(0, 240);
+              return json({ error: "FILEBASE ERROR: Filebase rejected the server-side upload (HTTP " + upload.status + "). " + detail }, 502, C);
+            }
+          } catch (err) {
+            return json({ error: "FILEBASE ERROR: The server could not complete the upload to Filebase. " + err.message }, 502, C);
+          }
           const publicBase = (env.PUBLIC_AUDIO_BASE || `https://${env.FILEBASE_BUCKET || "jj-the-one-media"}.s3.filebase.com/`).replace(/\/?$/, "/");
-          return json({ upload_url: signed, key, public_url: publicBase + key }, 200, C);
+          return json({ ok: true, key, public_url: publicBase + key }, 200, C);
         }
         if (path === "/api/admin/comments" && req.method === "GET") {
           const { results } = await env.DB.prepare("SELECT * FROM comments ORDER BY id DESC LIMIT 200").all();
