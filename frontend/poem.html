@@ -21,7 +21,7 @@
 <p class="mut" id="p-sub"></p>
 <p id="p-translate" class="mt" style="display:none"></p>
 </div>
-<div class="read-tools" id="tools">
+<div class="read-tools" id="tools" aria-label="Poem reading controls">
 <button class="tool" data-act="theme" data-v="dark">◐ Dark</button>
 <button class="tool" data-act="theme" data-v="light">◑ Light</button>
 <button class="tool" data-act="theme" data-v="sepia">▤ Sepia</button>
@@ -39,7 +39,9 @@
 <button class="tool" data-act="auto">⏩ Flow</button>
 <label class="reader-range">FLOW <input id="auto-speed" type="range" min="1" max="12" value="4" step="1" aria-label="Auto scroll speed"></label>
 <button class="tool" data-act="top">↑ Top</button>
+<button class="reader-tools-close" id="tools-close" type="button" aria-label="Hide reading controls" title="Hide controls">×</button>
 </div>
+<button class="reader-tools-reopen" id="tools-reopen" type="button" aria-label="Show reading controls" title="Show reading controls">Aa</button>
 <div id="lock-box" style="display:none" class="lock-box">
 <p class="eyebrow">✦ Premium Poem</p>
 <h2 class="h-serif" style="font-size:36px;margin:12px 0">This verse is for patrons.</h2>
