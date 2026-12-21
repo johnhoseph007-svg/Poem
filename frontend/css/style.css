@@ -425,3 +425,13 @@ body.theme-contrast{--ink:#000;--ink2:#080808;--ink3:#111;--paper:#fff;--mut:#ee
 @media(max-width:640px){.daily-card{grid-template-columns:1fr}.daily-mark{display:none}.player{gap:8px;padding:8px 10px}.p-waveform{min-width:40px}}
 
 #load-more[hidden]{display:none}
+
+/* Reader controls can be tucked away so they never obstruct the poem. */
+.read-tools{position:relative;padding-right:42px}
+.reader-tools-close{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--mut);font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.reader-tools-close:hover{border-color:var(--gold);color:var(--gold)}
+.read-tools.is-collapsed{display:none}
+.reader-tools-reopen{display:none;position:fixed;right:8px;top:45%;z-index:180;width:34px;height:42px;border:1px solid var(--gold);border-radius:12px 0 0 12px;background:rgba(11,11,15,.92);backdrop-filter:blur(10px);color:var(--gold);font:600 12px Inter,sans-serif;letter-spacing:.3px;cursor:pointer;box-shadow:0 5px 20px rgba(0,0,0,.25)}
+.reader-tools-reopen.is-visible{display:grid;place-items:center}
+body.theme-light .reader-tools-reopen,body.theme-sepia .reader-tools-reopen{background:rgba(245,241,232,.96)}
+@media(max-width:640px){.read-tools{border-radius:18px;padding:12px 42px 12px 12px;gap:5px}.reader-tools-close{right:7px}}
