@@ -425,7 +425,7 @@ export default {
           } catch (err) {
             return json({ error: "FILEBASE ERROR: The server could not complete the upload to Filebase. " + err.message }, 502, C);
           }
-          const publicBase = (env.PUBLIC_AUDIO_BASE || `https://${env.FILEBASE_BUCKET || "jj-the-one-media"}.s3.filebase.com/`).replace(/\/?$/, "/");
+          const publicBase = (env.PUBLIC_AUDIO_BASE || `https://${env.FILEBASE_BUCKET || "jj-the-one-media"}.s3.filebase.io/`).replace(/\/?$/, "/");
           return json({ ok: true, key, public_url: publicBase + key }, 200, C);
         }
         if (path === "/api/admin/comments" && req.method === "GET") {
