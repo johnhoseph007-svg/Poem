@@ -78,11 +78,11 @@ export async function presignGet(env, key, expiresSec = 3600) {
     "X-Amz-SignedHeaders": "host",
   };
   const sortedQ = Object.keys(query).sort().map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(query[k])}`).join("&");
-  const canonicalHeaders = `host:${host}\\n`;
-  const canonicalRequest = ["GET", objectPath(key), sortedQ, canonicalHeaders, "host", "UNSIGNED-PAYLOAD"].join("\\n");
+  const canonicalHeaders = `host:${host}\n`;
+  const canonicalRequest = ["GET", objectPath(key), sortedQ, canonicalHeaders, "host", "UNSIGNED-PAYLOAD"].join("\n");
   const canonicalHash = await sha256Hex(canonicalRequest);
   const scope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, canonicalHash].join("\\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, canonicalHash].join("\n");
   let signingKey = await crypto.subtle.importKey("raw", new TextEncoder().encode("AWS4" + secretKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   for (const part of [dateStamp, region, service, "aws4_request"]) signingKey = await hmacSha256(signingKey, part);
   const signature = await hmacSha256(signingKey, stringToSign, true);
