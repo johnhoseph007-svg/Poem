@@ -70,30 +70,31 @@ async function uploadFile(file, kind) {
   const maxBytes = kind === "audio" ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
   if (!allowed.includes(file.type)) { toast(kind === "audio" ? "Choose an MP3, M4A, AAC, WAV, OGG or WebM audio file." : "Choose a JPG, PNG or WebP cover image."); return; }
   if (file.size > maxBytes) { toast(kind === "audio" ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller."); return; }
-  toast("Uploading " + kind + "…");
-  let signed;
+  toast("Uploading " + kind + " through the secure server…");
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("file", file, file.name);
+  let result;
   try {
-    signed = await api("/api/admin/sign-upload", { method: "POST", body: { kind, filename: file.name, content_type: file.type } });
+    const response = await fetch(API_URL + "/api/admin/upload-media", {
+      method: "POST", body: form, credentials: "include"
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok) {
+      const message = data.error || ("Upload request failed (HTTP " + response.status + ").");
+      if (message.startsWith("FILEBASE ERROR:")) toast(message);
+      else toast("BACKEND ERROR: " + message);
+      return;
+    }
+    result = data;
   } catch (err) {
-    toast("BACKEND ERROR: The server could not provide an upload link. " + err.message);
+    toast("BACKEND ERROR: The server could not receive the file. " + err.message);
     return;
   }
-  let res;
-  try {
-    res = await fetch(signed.upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-  } catch (err) {
-    toast("FILEBASE ERROR: The upload link was received, but the browser could not reach Filebase. This may be a Filebase CORS or network issue. " + err.message);
-    return;
-  }
-  if (!res.ok) {
-    let detail = "";
-    try { detail = (await res.text()).slice(0, 180); } catch {}
-    toast("FILEBASE ERROR: Filebase rejected the upload (HTTP " + res.status + "). " + detail);
-    return;
-  }
-  const { public_url } = signed;
+  const public_url = result.public_url;
   if (!public_url) {
-    toast("BACKEND ERROR: The server returned an upload link but no public file URL.");
+    toast("BACKEND ERROR: The server uploaded the file but returned no public URL.");
     return;
   }
   if (kind === "audio") {
