@@ -50,12 +50,11 @@ Edit `wrangler.toml` -> set `ALLOWED_ORIGIN` to your future Pages URL (or `*` te
 ### 5. Frontend - deploy to Pages
 Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> Connect Git (or direct upload of the `frontend/` folder). Your site: `https://<project>.pages.dev`.
 
-### 6. Filebase buckets (media + private backups)
-- Create a Filebase account (free tier).
-- Create `jj-the-one-media` and make this media bucket public-read so poem audio and covers can load. Configure its CORS policy to allow `PUT` from `https://poem-4mi.pages.dev` with the `Content-Type` header so Studio uploads work from the browser.
-- Create a second bucket named `jj-the-one-backups` and keep it private. Database backups must never be stored in the public media bucket.
-- `FILEBASE_BUCKET`, `FILEBASE_BACKUP_BUCKET`, and `PUBLIC_AUDIO_BASE` are already set in `backend/wrangler.toml`.
-
+### 6. Filebase bucket (media + encrypted backups)
+- Create one bucket named `jj-the-one-media` and make it public-read so poem audio and covers can load.
+- Configure its CORS policy to allow `PUT` from `https://poem-4mi.pages.dev` with the `Content-Type` header so Studio uploads work from the browser.
+- Media is stored under `covers/` and `audio/`. Daily D1 backups are stored under `backups/` in the same bucket, but are AES-GCM encrypted before upload because the bucket is public-read. The encryption key is derived from the private `FILEBASE_SECRET` Worker secret. Keep that secret private and preserve it securely if you need to decrypt old backups.
+- `FILEBASE_BUCKET` and `PUBLIC_AUDIO_BASE` are set in `backend/wrangler.toml`. No second bucket is required.
 ### 7. First admin login
 - Open your site -> Sign in -> enter the ADMIN_EMAIL -> magic link arrives -> studio unlocks at `/admin.html`.
 
