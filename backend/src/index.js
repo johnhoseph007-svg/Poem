@@ -1,4 +1,4 @@
-import { presignPut, putObject } from "./filebase.js";
+import { presignGet, presignPut, putObject } from "./filebase.js";
 import { sendMagicLink } from "./email.js";
 
 const COOKIE = "jj_session";
@@ -57,10 +57,23 @@ async function rateLimit(env, key, limit = 10, windowSec = 300) {
   } catch { return true; }
 }
 
-const poemPublic = (p, userId = null, unlocked = false) => ({
+function mediaPublicUrl(value, env) {
+  if (!value) return value;
+  if (value.startsWith("/api/media/")) return value;
+  try {
+    const parsed = new URL(value);
+    const bucket = env.FILEBASE_BUCKET || "jj-the-one-media";
+    if (parsed.hostname !== bucket + ".s3.filebase.io" && parsed.hostname !== bucket + ".s3.filebase.com") return value;
+    const key = decodeURIComponent(parsed.pathname.replace(/^\\//, ""));
+    if (!/^(covers|audio)\\/[a-f0-9]{32}\\.[a-z0-9]{1,8}$/i.test(key)) return value;
+    return "/api/media/" + key.split("/").map(encodeURIComponent).join("/");
+  } catch { return value; }
+}
+
+const poemPublic = (p, userId = null, unlocked = false, env = {}) => ({
   id: p.id, slug: p.slug, title: p.title, excerpt: p.excerpt, category: p.category,
-  moods: JSON.parse(p.moods || "[]"), language: p.language, cover_url: p.cover_url,
-  audio_url: p.audio_url, audio_duration: p.audio_duration, featured: !!p.featured,
+  moods: JSON.parse(p.moods || "[]"), language: p.language, cover_url: mediaPublicUrl(p.cover_url, env),
+  audio_url: mediaPublicUrl(p.audio_url, env), audio_duration: p.audio_duration, featured: !!p.featured,
   premium: !!p.premium, price_cents: p.price_cents, views: p.views, likes_count: p.likes_count,
   rating_avg: p.rating_avg, rating_count: p.rating_count, comments_count: p.comments_count,
   read_seconds: p.read_seconds, published_at: p.published_at,
@@ -78,6 +91,16 @@ export default {
     const seg = path.split("/").filter(Boolean);
     const user = await currentUser(req, env);
     try {
+      // ===== Private Filebase media: stable URL -> short-lived signed GET =====
+      if (path.startsWith("/api/media/") && req.method === "GET") {
+        let key;
+        try { key = path.slice("/api/media/".length).split("/").map(decodeURIComponent).join("/"); }
+        catch { return json({ error: "Invalid media path." }, 400, C); }
+        if (!/^(covers|audio)\\/[a-f0-9]{32}\\.[a-z0-9]{1,8}$/i.test(key)) return json({ error: "Media file not found." }, 404, C);
+        const signedUrl = await presignGet(env, key, 3600);
+        return new Response(null, { status: 302, headers: { Location: signedUrl, "Cache-Control": "private, no-store" } });
+      }
+
       // ===== Health =====
       if (path === "/api/health") return json({ ok: true, site: env.SITE_NAME, time: now() }, 200, C);
 
@@ -147,14 +170,14 @@ export default {
         const total = countRow?.total || 0;
         const { results } = await env.DB.prepare(`SELECT * FROM poems WHERE ${wh.join(" AND ")} ORDER BY ${sort} LIMIT 24 OFFSET ?`).bind(...args, (page - 1) * 24).all();
         const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
-        return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))), total, page, page_size: 24 }, 200, C);
+        return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id), env)), total, page, page_size: 24 }, 200, C);
       }
       if (path === "/api/poems/featured" && req.method === "GET") {
         const p = await env.DB.prepare("SELECT * FROM poems WHERE status = 'published' AND featured = 1 ORDER BY published_at DESC LIMIT 1").first()
           || await env.DB.prepare("SELECT * FROM poems WHERE status = 'published' ORDER BY published_at DESC LIMIT 1").first();
         if (!p) return json({ poem: null }, 200, C);
         const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
-        return json({ poem: poemPublic(p, user?.id, unlocked.includes(p.id)) }, 200, C);
+        return json({ poem: poemPublic(p, user?.id, unlocked.includes(p.id), env) }, 200, C);
       }
       if (path === "/api/poems/trending" && req.method === "GET") {
         const { results } = await env.DB.prepare(`SELECT p.* FROM poems p LEFT JOIN (
@@ -162,7 +185,7 @@ export default {
             WHERE event = 'view' AND created_at >= datetime('now', '-7 days') GROUP BY poem_id
           ) v ON v.poem_id = p.id
           WHERE p.status = 'published' ORDER BY COALESCE(v.week_views, 0) DESC, p.rating_avg DESC, p.views DESC LIMIT 8`).all();
-        return json({ poems: results.map((p) => poemPublic(p, user?.id, false)) }, 200, C);
+        return json({ poems: results.map((p) => poemPublic(p, user?.id, false, env)) }, 200, C);
       }
       if (path === "/api/poems/meta" && req.method === "GET") {
         const categories = (await env.DB.prepare("SELECT DISTINCT category FROM poems WHERE status = 'published' ORDER BY category").all()).results.map((r) => r.category);
@@ -186,7 +209,7 @@ export default {
         }
         const translation = (url.searchParams.get("lang") && url.searchParams.get("lang") !== p.language)
           ? await env.DB.prepare("SELECT lang, title, body FROM poem_translations WHERE poem_id = ? AND lang = ?").bind(p.id, url.searchParams.get("lang")).first() : null;
-        return json({ poem: poemPublic(p, user?.id, unlocked), myRating, liked, translation, paymentPending }, 200, C);
+        return json({ poem: poemPublic(p, user?.id, unlocked, env), myRating, liked, translation, paymentPending }, 200, C);
       }
       if (path.match(/^\/api\/poems\/(\d+)\/view$/) && req.method === "POST") {
         const id = parseInt(path.match(/^\/api\/poems\/(\d+)\/view$/)[1]);
@@ -307,7 +330,7 @@ export default {
       if (path === "/api/premium" && req.method === "GET") {
         const { results } = await env.DB.prepare("SELECT * FROM poems WHERE premium = 1 AND status = 'published' ORDER BY published_at DESC").all();
         const unlocked = user ? (await env.DB.prepare("SELECT poem_id FROM premium_unlocks WHERE user_id = ? AND payment_ref NOT LIKE 'PENDING:%'").bind(user.id).all()).results.map((r) => r.poem_id) : [];
-        return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id))) }, 200, C);
+        return json({ poems: results.map((p) => poemPublic(p, user?.id, unlocked.includes(p.id), env)) }, 200, C);
       }
       if (path.match(/^\/api\/premium\/(\d+)\/unlock$/) && req.method === "POST") {
         if (!user) return json({ error: "Sign in first" }, 401, C);
@@ -357,7 +380,7 @@ export default {
         }
         if (path === "/api/admin/poems" && req.method === "GET") {
           const { results } = await env.DB.prepare("SELECT * FROM poems ORDER BY id DESC LIMIT 200").all();
-          return json({ poems: results.map((p) => ({ ...p, moods: JSON.parse(p.moods || "[]") })) }, 200, C);
+          return json({ poems: results.map((p) => ({ ...p, cover_url: mediaPublicUrl(p.cover_url, env), audio_url: mediaPublicUrl(p.audio_url, env), moods: JSON.parse(p.moods || "[]") })) }, 200, C);
         }
         if (path === "/api/admin/poems" && req.method === "POST") {
           const d = await bodyOf(req);
@@ -425,8 +448,8 @@ export default {
           } catch (err) {
             return json({ error: "FILEBASE ERROR: The server could not complete the upload to Filebase. " + err.message }, 502, C);
           }
-          const publicBase = (env.PUBLIC_AUDIO_BASE || `https://${env.FILEBASE_BUCKET || "jj-the-one-media"}.s3.filebase.io/`).replace(/\/?$/, "/");
-          return json({ ok: true, key, public_url: publicBase + key }, 200, C);
+          const stableUrl = "/api/media/" + key.split("/").map(encodeURIComponent).join("/");
+          return json({ ok: true, key, public_url: stableUrl }, 200, C);
         }
         if (path === "/api/admin/comments" && req.method === "GET") {
           const { results } = await env.DB.prepare("SELECT * FROM comments ORDER BY id DESC LIMIT 200").all();
