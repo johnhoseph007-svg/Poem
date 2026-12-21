@@ -497,7 +497,7 @@ export default {
       const tables = ["poems", "poem_translations", "users", "comments", "ratings", "likes", "views", "poem_requests", "commissions", "premium_unlocks", "newsletter", "testimonials", "settings", "analytics_events"];
       const dump = { exported_at: stamp, tables: {} };
       for (const table of tables) dump.tables[table] = (await env.DB.prepare("SELECT * FROM " + table).all()).results;
-      await putObject(env, `backups/d1-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(dump));
+      await putObject(env, `backups/d1-${new Date().toISOString().slice(0, 10)}.json.enc`, JSON.stringify(dump));
     } catch (e) { console.error("scheduled task failed", e); }
   },
 };
