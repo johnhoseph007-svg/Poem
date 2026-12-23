@@ -461,3 +461,44 @@ body.theme-light .reader-tools-reopen,body.theme-sepia .reader-tools-reopen{back
 .poem-action:disabled{opacity:.6;cursor:wait}
 @media(max-width:1050px){.poem-action-rail{right:10px;gap:12px;padding:10px 6px}}
 @media(max-width:640px){.poem-action-rail{right:8px;top:54%;gap:10px;padding:8px 5px;border-radius:20px}.poem-action-icon{width:38px;height:38px;font-size:22px}.poem-action-label{font-size:9px}.read-wrap{padding-right:64px;padding-left:16px}}
+
+
+/* Responsive, accessible notification toast */
+.toast {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  min-width: 0;
+  left: 50%;
+  right: auto;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: 13px 18px;
+  border: 1px solid rgba(11,11,15,.12);
+  border-radius: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.45;
+  font-size: 14px;
+  transform: translate(-50%, calc(100% + 24px));
+}
+.toast.show { transform: translate(-50%, 0); }
+.toast.toast-error {
+  background: #8f3030;
+  border-color: rgba(255,255,255,.18);
+  color: #fff;
+}
+@media (max-width: 640px) {
+  .toast {
+    width: auto;
+    max-width: calc(100vw - 24px);
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    padding: 12px 15px;
+    font-size: 13px;
+    border-radius: 12px;
+    transform: translateY(calc(100% + 20px));
+  }
+  .toast.show { transform: translateY(0); }
+}
