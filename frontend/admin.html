@@ -45,7 +45,7 @@
 </div>
 <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px"><input type="checkbox" id="e-featured" style="width:auto"> ★ Feature on homepage</label>
 <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px"><input type="checkbox" id="e-premium" style="width:auto"> ✦ Premium (locked until paid)</label>
-<label>Price (USD) — if premium</label><input id="e-price" type="number" step="0.01" value="5.00">
+<label>Price (KES) — if premium</label><input id="e-price" type="number" step="0.01" value="5.00">
 <div class="btn-row"><button class="btn btn-gold" type="submit" id="e-save">Publish</button><button class="btn btn-ghost" type="button" id="e-new">Clear</button></div>
 </form>
 </div>
@@ -62,8 +62,8 @@
 <form id="settings-form">
 <label>Homepage hero text</label><textarea id="s-hero" rows="3"></textarea>
 <label>M-Pesa personal number</label><input id="s-donate" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX"><p class="mut" style="font-size:12px;margin-top:6px">Enter the M-Pesa number supporters should send donations to. It will appear publicly on the Support page after you save. Leave blank to hide it. No payment is processed by JJ_THE ONE.</p>
-<label>Premium payment URL</label><input id="s-premium" type="url" inputmode="url" placeholder="https://..."><p class="mut" style="font-size:12px;margin-top:6px">External payment link used for premium poem purchases. The poet reviews payment references before unlocking.</p>
-<label>Commission price display</label><input id="s-commprice" placeholder="From $25">
+<label>Premium payment link (M-Pesa / payment provider)</label><input id="s-premium" type="url" inputmode="url" placeholder="Paste your secure KES payment link"><p class="mut" style="font-size:12px;margin-top:6px">Add the actual payment URL customers should use to pay for premium poems in Kenyan shillings. After paying, readers submit their M-Pesa or provider reference; you verify it in Premium claims before access is granted. Leave blank until the payment link is ready.</p>
+<label>Commission price display (KES)</label><input id="s-commprice" placeholder="From KSh 3,000">
 <div class="mt"><button class="btn btn-gold" type="submit">Save settings</button></div>
 </form></div>
 </div>
