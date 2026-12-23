@@ -1,8 +1,23 @@
 // ---------- shared UI helpers ----------
-function toast(msg) {
+let jjToastTimer = null;
+function toast(msg, type) {
   let t = qs(".toast");
-  if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
-  t.textContent = msg; requestAnimationFrame(() => t.classList.add("show")); setTimeout(() => t.classList.remove("show"), 3200);
+  if (!t) {
+    t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.setAttribute("aria-live", "polite");
+    t.setAttribute("aria-atomic", "true");
+    document.body.appendChild(t);
+  }
+  const message = String(msg ?? "").trim();
+  const tone = type || (/\\b(error|failed|could not|unable|unavailable)\\b/i.test(message) ? "error" : "success");
+  t.textContent = message;
+  t.classList.toggle("toast-error", tone === "error");
+  t.classList.remove("show");
+  if (jjToastTimer) clearTimeout(jjToastTimer);
+  requestAnimationFrame(() => t.classList.add("show"));
+  jjToastTimer = setTimeout(() => t.classList.remove("show"), 4000);
 }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function starHTML(avg, count) {
