@@ -1,4 +1,8 @@
 // ---------- shared UI helpers ----------
+function formatKES(amount) {
+  const value = Number(amount);
+  return "KSh " + (Number.isFinite(value) ? value : 0).toLocaleString("en-KE", { maximumFractionDigits: 2 });
+}
 let jjToastTimer = null;
 function toast(msg, type) {
   let t = qs(".toast");
