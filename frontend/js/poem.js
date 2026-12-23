@@ -100,7 +100,7 @@ async function loadComments(){const {comments}=await api(`/api/poems/${POEM.id}/
 function bindCommentForm(){qs("#cm-form").onsubmit=async e=>{e.preventDefault();if(!ME?.user){toast("Sign in to comment");location.href="auth.html";return;}try{await api(`/api/poems/${POEM.id}/comments`,{method:"POST",body:{body:qs("#cm-text").value}});qs("#cm-text").value="";toast("Your voice has been added ✨");loadComments();}catch(err){toast(err.message);}};}
 function renderLock(poem, paymentPending = false){
   qs("#p-audio").style.display="none";qs("#tools").style.display="none";qs("#p-body").innerHTML="";qs("#lock-box").style.display="";
-  qs("#lock-price").textContent="$"+((poem.price_cents||500)/100).toFixed(2);
+  qs("#lock-price").textContent=formatKES((poem.price_cents||500)/100);
   const pay=qs("#lock-pay");
   api("/api/site-settings").then(({settings})=>{
     const link=settings?.premium_link||"";
