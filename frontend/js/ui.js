@@ -11,7 +11,7 @@ function toast(msg, type) {
     document.body.appendChild(t);
   }
   const message = String(msg ?? "").trim();
-  const tone = type || (/\\b(error|failed|could not|unable|unavailable)\\b/i.test(message) ? "error" : "success");
+  const tone = type || (/\b(error|failed|could not|unable|unavailable)\b/i.test(message) ? "error" : "success");
   t.textContent = message;
   t.classList.toggle("toast-error", tone === "error");
   t.classList.remove("show");
