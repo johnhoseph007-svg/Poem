@@ -35,7 +35,7 @@ async function poems() {
 function editPoem(id) { show("editor"); fillEditor(POEMS.find((p) => p.id === id)); }
 async function delPoem(id) {
   if (!confirm("Delete this poem forever?")) return;
-  await api("/api/admin/poems/" + id, { method: "DELETE" }); toast("Deleted"); poems();
+  await api("/api/admin/poems/" + id, { method: "DELETE" }); toast("Poem deleted successfully."); poems();
 }
 // ---------- editor ----------
 function editor() { resetEditor(); }
@@ -53,11 +53,11 @@ function bindEditor() {
     if (UP.cover_url) body.cover_url = UP.cover_url;
     if (UP.audio_url) { body.audio_url = UP.audio_url; body.audio_duration = UP.audio_duration; }
     try {
-      if (EDIT_ID) { await api("/api/admin/poems/" + EDIT_ID, { method: "PUT", body }); toast("Poem updated ✨"); }
-      else { const r = await api("/api/admin/poems", { method: "POST", body }); toast("Poem published ✨"); }
+      if (EDIT_ID) { await api("/api/admin/poems/" + EDIT_ID, { method: "PUT", body }); toast("Poem updated successfully."); }
+      else { const r = await api("/api/admin/poems", { method: "POST", body }); toast("Poem saved successfully."); }
       resetEditor(); show("poems");
     } catch (err) {
-      toast("SAVE ERROR: Upload may have succeeded, but the poem details could not be saved. " + err.message);
+      console.error("Could not save poem:", err); toast("We couldn’t save the poem. Your media upload is complete. Please try saving again.", "error");
     }
   };
   qs("#e-audio-file").onchange = (e) => uploadFile(e.target.files[0], "audio");
@@ -73,65 +73,76 @@ function setUploadStatus(kind, message, isError = false) {
 }
 async function uploadFile(file, kind) {
   if (!file) return;
-  const allowed = kind === "audio" ? ["audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/webm"] : ["image/jpeg", "image/png", "image/webp"];
-  const maxBytes = kind === "audio" ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
-  const label = kind === "audio" ? "MUSIC" : "COVER";
+  const isAudio = kind === "audio";
+  const allowed = isAudio
+    ? ["audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/webm"]
+    : ["image/jpeg", "image/png", "image/webp"];
+  const maxBytes = isAudio ? 25 * 1024 * 1024 : 5 * 1024 * 1024;
+  const label = isAudio ? "Audio file" : "Cover image";
+
   if (!allowed.includes(file.type)) {
-    const message = kind === "audio" ? "Choose an MP3, M4A, AAC, WAV, OGG or WebM audio file. Detected type: " + (file.type || "unknown") : "Choose a JPG, PNG or WebP cover image. Detected type: " + (file.type || "unknown");
-    setUploadStatus(kind, label + " ERROR: " + message, true); toast(label + " ERROR: " + message); return;
+    const message = isAudio ? "Please choose an MP3, M4A, AAC, WAV, OGG or WebM audio file." : "Please choose a JPG, PNG or WebP cover image.";
+    setUploadStatus(kind, message, true); toast(message, "error"); return;
   }
   if (file.size > maxBytes) {
-    const message = kind === "audio" ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller.";
-    setUploadStatus(kind, label + " ERROR: " + message, true); toast(label + " ERROR: " + message); return;
+    const message = isAudio ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller.";
+    setUploadStatus(kind, message, true); toast(message, "error"); return;
   }
-  setUploadStatus(kind, label + ": File selected (" + (file.size / 1024 / 1024).toFixed(2) + " MB). Preparing upload…");
+
+  setUploadStatus(kind, "Uploading " + label.toLowerCase() + "…");
   const form = new FormData();
   form.append("kind", kind);
   form.append("file", file, file.name);
-  setUploadStatus(kind, label + ": Sending file to the secure server. Please wait…");
   let response;
   try {
-    response = await fetch(API_URL + "/api/admin/upload-media", {
-      method: "POST", body: form, credentials: "include"
-    });
+    response = await fetch(API_URL + "/api/admin/upload-media", { method: "POST", body: form, credentials: "include" });
   } catch (err) {
-    const message = "Could not reach the upload server. " + (err && err.message ? err.message : String(err)) + " Check your connection or the server address.";
-    setUploadStatus(kind, "NETWORK ERROR: " + message, true); toast("NETWORK ERROR: " + message); return;
+    console.error("Media upload network error:", err);
+    const message = "Upload couldn't be completed. Check your internet connection and try again.";
+    setUploadStatus(kind, message, true); toast(message, "error"); return;
   }
+
   let raw = "";
+  try { raw = await response.text(); }
+  catch (err) {
+    console.error("Could not read media upload response:", err);
+    const message = "We couldn't confirm the upload. Please try again.";
+    setUploadStatus(kind, message, true); toast(message, "error"); return;
+  }
   let data = {};
-  try { raw = await response.text(); } catch (err) {
-    const message = "Server responded with HTTP " + response.status + " but its response could not be read: " + err.message;
-    setUploadStatus(kind, "RESPONSE ERROR: " + message, true); toast("RESPONSE ERROR: " + message); return;
-  }
-  try { data = raw ? JSON.parse(raw) : {}; } catch {
-    data = { error: raw.slice(0, 500) || "The server returned an empty, non-JSON response." };
-  }
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = {}; }
+
   if (!response.ok) {
-    const detail = data.error || data.message || ("HTTP " + response.status + " " + response.statusText);
-    const message = (String(detail).startsWith("FILEBASE") ? "" : "HTTP " + response.status + " — ") + detail;
-    const source = String(detail).startsWith("FILEBASE") ? "FILEBASE ERROR: " : "SERVER ERROR: ";
-    setUploadStatus(kind, source + message, true); toast(source + message); return;
+    console.error("Media upload rejected:", response.status, data.error || raw);
+    const message = response.status === 413
+      ? (isAudio ? "Audio files must be 25 MB or smaller." : "Cover images must be 5 MB or smaller.")
+      : response.status === 401 || response.status === 403
+        ? "Your session may have expired. Please sign in again and retry the upload."
+        : "Upload failed. Please try again.";
+    setUploadStatus(kind, message, true); toast(message, "error"); return;
   }
-  const public_url = data.public_url;
-  if (!public_url) {
-    const message = "Server returned HTTP " + response.status + " but no public_url. Response: " + raw.slice(0, 300);
-    setUploadStatus(kind, "SERVER RESPONSE ERROR: " + message, true); toast("SERVER RESPONSE ERROR: " + message); return;
+  if (!data.public_url) {
+    console.error("Upload response did not include a media URL:", data);
+    const message = "We couldn't confirm the upload. Please try again.";
+    setUploadStatus(kind, message, true); toast(message, "error"); return;
   }
-  if (kind === "audio") {
-    UP.audio_url = public_url;
-    const a = new Audio(); a.preload = "metadata"; a.src = public_url;
-    a.onloadedmetadata = () => {
-      UP.audio_duration = Math.round(a.duration);
-      setUploadStatus(kind, "UPLOAD SUCCESS: " + file.name + " (" + fmtTime(a.duration) + ") is attached. Now save the poem.");
+
+  if (isAudio) {
+    UP.audio_url = data.public_url;
+    const audio = new Audio();
+    audio.preload = "metadata";
+    audio.src = data.public_url;
+    audio.onloadedmetadata = () => {
+      UP.audio_duration = Math.round(audio.duration);
+      setUploadStatus(kind, "Audio file uploaded successfully. (" + fmtTime(audio.duration) + ") Save the poem to keep your changes.");
     };
-    a.onerror = () => setUploadStatus(kind, "UPLOAD SUCCESS, PLAYBACK CHECK FAILED: The file reached storage, but its audio metadata could not be loaded from " + public_url, true);
-    setUploadStatus(kind, "UPLOAD SUCCESS: " + file.name + " reached storage and is attached. Save the poem to keep it.");
+    audio.onerror = () => setUploadStatus(kind, "Audio file uploaded successfully. You can save the poem now; preview details couldn't be loaded.");
+    setUploadStatus(kind, "Audio file uploaded successfully. Save the poem to keep your changes.");
   } else {
-    UP.cover_url = public_url;
-    qs("#e-cover-status").innerHTML = '<img src="' + esc(public_url) + '" style="max-height:120px;border-radius:10px;margin-top:8px"><p>UPLOAD SUCCESS: Cover attached. Save the poem to keep it.</p>';
+    UP.cover_url = data.public_url;
+    qs("#e-cover-status").innerHTML = '<img src="' + esc(data.public_url) + '" alt="Uploaded cover preview" style="max-height:120px;border-radius:10px;margin-top:8px"><p>Cover image uploaded successfully. Save the poem to keep your changes.</p>';
   }
-  toast(label + " UPLOAD SUCCESS: File uploaded. Now save the poem to store its URL.");
+  toast(label + " uploaded successfully.");
 }
 function fillEditor(p) {
   EDIT_ID = p.id;
@@ -178,7 +189,7 @@ async function commissions() {
     : `<p class="mut center" style="padding:30px">No commissions yet.</p>`;
 }
 async function setComm(id, st) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status: st } }); commissions(); }
-async function saveCommDetails(id, status) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status, delivery_text: qs("#comm-delivery-" + id).value, payment_ref: qs("#comm-payment-" + id).value } }); toast("Commission details saved."); commissions(); }
+async function saveCommDetails(id, status) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status, delivery_text: qs("#comm-delivery-" + id).value, payment_ref: qs("#comm-payment-" + id).value } }); toast("Commission details saved successfully."); commissions(); }
 // ---------- testimonials ----------
 async function testimonials() {
   const { testimonials } = await api("/api/admin/testimonials");
@@ -225,7 +236,7 @@ async function settings() {
   qs("#settings-form").onsubmit = async (e) => {
     e.preventDefault();
     await api("/api/admin/settings", { method: "PUT", body: { hero_text: qs("#s-hero").value, donate_link: qs("#s-donate").value, premium_link: qs("#s-premium").value, commission_price: qs("#s-commprice").value } });
-    toast("Settings saved");
+    toast("Settings saved successfully.");
   };
 }
 // ---------- backup ----------
@@ -235,6 +246,6 @@ async function backup() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
     a.download = "jj-the-one-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
-    toast("Backup downloaded ✔. Nightly remote backups use the separate private Filebase bucket.");
+    toast("Backup downloaded successfully.");
   };
 }
