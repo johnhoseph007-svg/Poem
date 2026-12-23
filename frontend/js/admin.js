@@ -170,8 +170,8 @@ async function comments() {
     <td><button class="mini-btn ${c.status === "approved" ? "" : "good"}" onclick="modComment(${c.id}, '${c.status === "approved" ? "pending" : "approved"}')">${c.status === "approved" ? "Unapprove" : "Approve"}</button><button class="mini-btn danger" onclick="delComment(${c.id})">Delete</button></td></tr>`).join("") + "</table>"
     : `<p class="mut center" style="padding:30px">No comments yet.</p>`;
 }
-async function modComment(id, st) { await api("/api/admin/comments/" + id, { method: "PATCH", body: { status: st } }); comments(); }
-async function delComment(id) { if (confirm("Delete comment?")) { await api("/api/comments/" + id, { method: "DELETE" }); comments(); } }
+async function modComment(id, st) { await api("/api/admin/comments/" + id, { method: "PATCH", body: { status: st } }); toast(st === "approved" ? "Comment approved successfully." : "Comment moved to pending."); comments(); }
+async function delComment(id) { if (confirm("Delete comment?")) { await api("/api/comments/" + id, { method: "DELETE" }); toast("Comment deleted successfully."); comments(); } }
 // ---------- requests ----------
 async function requests() {
   const { requests } = await api("/api/admin/requests");
@@ -180,7 +180,7 @@ async function requests() {
     <td>${["new", "in-progress", "done"].map((s) => `<button class="mini-btn ${r.status === s ? "good" : ""}" onclick="setReq(${r.id}, '${s}')">${s}</button>`).join("")}</td></tr>`).join("") + "</table>"
     : `<p class="mut center" style="padding:30px">No poem requests yet.</p>`;
 }
-async function setReq(id, st) { await api("/api/admin/requests/" + id, { method: "PATCH", body: { status: st } }); requests(); }
+async function setReq(id, st) { await api("/api/admin/requests/" + id, { method: "PATCH", body: { status: st } }); toast("Request status updated successfully."); requests(); }
 // ---------- commissions ----------
 async function commissions() {
   const { commissions } = await api("/api/admin/commissions");
@@ -188,7 +188,7 @@ async function commissions() {
     <tr><td>${esc(c.email)}</td><td>${esc(c.occasion)}</td><td style="max-width:280px">${esc(c.details)}</td><td>${esc(c.budget)}<br><span class="mut2">${esc(c.deadline || "No deadline")}</span></td><td><span class="badge">${esc(c.status)}</span></td><td><input id="comm-delivery-${c.id}" value="${esc(c.delivery_text || "")}" placeholder="Delivery text" style="min-width:180px"></td><td><input id="comm-payment-${c.id}" value="${esc(c.payment_ref || "")}" placeholder="Payment reference" style="min-width:150px"></td><td>${["new", "in-progress", "delivered", "paid"].map((s) => `<button class="mini-btn ${c.status === s ? "good" : ""}" onclick="setComm(${c.id}, '${s}')">${s}</button>`).join("")}<button class="mini-btn" onclick="saveCommDetails(${c.id}, '${c.status}')">Save details</button></td></tr>`).join("") + "</table>"
     : `<p class="mut center" style="padding:30px">No commissions yet.</p>`;
 }
-async function setComm(id, st) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status: st } }); commissions(); }
+async function setComm(id, st) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status: st } }); toast("Commission status updated successfully."); commissions(); }
 async function saveCommDetails(id, status) { await api("/api/admin/commissions/" + id, { method: "PATCH", body: { status, delivery_text: qs("#comm-delivery-" + id).value, payment_ref: qs("#comm-payment-" + id).value } }); toast("Commission details saved successfully."); commissions(); }
 // ---------- testimonials ----------
 async function testimonials() {
@@ -198,7 +198,7 @@ async function testimonials() {
     <td><button class="mini-btn good" onclick="modTesti(${t.id}, 'approved')">Approve</button><button class="mini-btn danger" onclick="modTesti(${t.id}, 'rejected')">Reject</button></td></tr>`).join("") + "</table>"
     : `<p class="mut center" style="padding:30px">No guestbook entries yet.</p>`;
 }
-async function modTesti(id, st) { await api("/api/admin/testimonials/" + id, { method: "PATCH", body: { status: st } }); testimonials(); }
+async function modTesti(id, st) { await api("/api/admin/testimonials/" + id, { method: "PATCH", body: { status: st } }); toast(st === "approved" ? "Guestbook entry approved successfully." : "Guestbook entry rejected."); testimonials(); }
 // ---------- subscribers ----------
 async function subscribers() {
   const { subscribers } = await api("/api/admin/subscribers");
