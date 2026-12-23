@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   qs("#premium-grid").innerHTML = poems.length ? poems.map((p) => `
     <article class="card"><a class="card-cover" href="poem.html?slug=${encodeURIComponent(p.slug)}">
       ${p.cover_url ? `<img src="${esc(p.cover_url)}" loading="lazy">` : `<span class="glyph">✦</span>`}
-      <span class="card-lock">✦ PREMIUM — $${((p.price_cents || 500) / 100).toFixed(2)}</span></a>
+      <span class="card-lock">✦ PREMIUM — ${formatKES((p.price_cents || 500) / 100)}</span></a>
       <div class="card-body"><h3 class="card-title"><a href="poem.html?slug=${encodeURIComponent(p.slug)}">${esc(p.title)}</a></h3>
       <p class="card-ex">${esc(p.excerpt || "")}</p>
       <div class="card-meta"><span>👁 ${p.views}</span>${starHTML(p.rating_avg, p.rating_count)}</div></div></article>`).join("")
